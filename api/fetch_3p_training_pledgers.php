@@ -1,4 +1,5 @@
 <?php
+require_once '../earthenAuth_helper.php';
 require_once '../gobrikconn_env.php';
 
 header('Content-Type: application/json');
@@ -11,11 +12,23 @@ if ($training_id <= 0) {
     exit();
 }
 
+// Participant names and emails: only this training's trainers and admins
+if (!isLoggedIn()) {
+    http_response_code(401);
+    echo json_encode(['error' => 'Please log in.']);
+    exit();
+}
+if (!canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+    http_response_code(403);
+    echo json_encode(['error' => 'You do not have access to this training.']);
+    exit();
+}
+
 // Join registrations with ecobrickers (for name/email/gea_status) and pledges (for amounts/status)
 $sql = "SELECT
-    e.first_name,
-    e.email_addr,
-    e.gea_status,
+    COALESCE(e.first_name, SUBSTRING_INDEX(r.attendee_name, ' ', 1)) AS first_name,
+    COALESCE(e.email_addr, r.attendee_email)                          AS email_addr,
+    CASE WHEN r.guest_id IS NOT NULL THEN 'Guest (no account)' ELSE e.gea_status END AS gea_status,
     r.status         AS registration_status,
     p.pledge_status,
     p.pledged_amount_idr,
@@ -30,7 +43,7 @@ LEFT JOIN training_pledges_tb p
       AND p.buwana_id     = r.buwana_id
       AND p.pledge_status NOT IN ('cancelled','expired','failed')
 WHERE r.training_id = ?
-  AND r.status NOT IN ('cancelled','expired')
+  AND r.status NOT IN ('cancelled','expired','unverified')
 ORDER BY p.confirmed_at ASC";
 
 $stmt = $gobrik_conn->prepare($sql);

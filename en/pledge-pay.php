@@ -146,7 +146,7 @@ $total_amount_pledged      = 0;
 
 $count_stmt = $gobrik_conn->prepare("
     SELECT
-        (SELECT COUNT(*) FROM training_registrations_tb WHERE training_id = ?) AS total_regs,
+        (SELECT COUNT(*) FROM training_registrations_tb WHERE training_id = ? AND status NOT IN ('cancelled','expired','unverified')) AS total_regs,
         (SELECT COUNT(*) FROM training_pledges_tb WHERE training_id = ? AND pledge_status IN ('active','invited','paid')) AS total_pledges,
         (SELECT COALESCE(SUM(pledged_amount_idr),0) FROM training_pledges_tb WHERE training_id = ? AND pledge_status IN ('active','invited','paid')) AS total_amount
 ");

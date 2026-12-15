@@ -30,6 +30,37 @@ function isLoggedIn() {
     return isset($_SESSION['buwana_id']) ? true : false;
 }
 
+/**
+ * Whether a user may see or message the participants of a training:
+ * they are one of its trainers (tb_training_trainers) or a GoBrik admin.
+ * Used by the trainee/pledger APIs and the trainee sender, which expose
+ * participants' names and email addresses.
+ */
+function canManageTraining($gobrik_conn, $buwana_id, $training_id) {
+    if (!$buwana_id || !$training_id) {
+        return false;
+    }
+    $sql = "SELECT 1
+            FROM tb_ecobrickers e
+            LEFT JOIN tb_training_trainers tt
+                   ON tt.ecobricker_id = e.ecobricker_id AND tt.training_id = ?
+            WHERE e.buwana_id = ?
+              AND (tt.training_id IS NOT NULL OR LOWER(COALESCE(e.user_roles, '')) LIKE '%admin%')
+            LIMIT 1";
+    $stmt = $gobrik_conn->prepare($sql);
+    if (!$stmt) {
+        return false;
+    }
+    $training_id = (int)$training_id;
+    $buwana_id = (int)$buwana_id;
+    $stmt->bind_param('ii', $training_id, $buwana_id);
+    $stmt->execute();
+    $stmt->store_result();
+    $allowed = $stmt->num_rows > 0;
+    $stmt->close();
+    return $allowed;
+}
+
 // Define $is_logged_in globally for all scripts including this file
 startSecureSession();
 $is_logged_in = isLoggedIn();

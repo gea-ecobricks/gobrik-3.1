@@ -424,7 +424,7 @@ function showModalInfo(type, lang) {
         case 'terms':
             content = `
                 <div style="font-size: small;">
-                    <?php include "../files/terms-${lang}.php"; ?>
+                    <?php include "../files/terms-{$lang}.php"; ?>
                 </div>
             `;
             modal.style.position = 'absolute';

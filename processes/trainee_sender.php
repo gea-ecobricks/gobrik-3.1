@@ -21,6 +21,13 @@ if ($training_id <= 0) {
 }
 
 require_once '../gobrikconn_env.php';
+require_once '../earthenAuth_helper.php';
+
+// Only this training's trainers and admins may message its participants
+if (!canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+    echo json_encode(['success' => false, 'message' => 'You do not have access to this training.']);
+    exit();
+}
 
 $sql = "SELECT training_title, training_time_txt, training_type, lead_trainer, trainer_contact_email, zoom_link_full FROM tb_trainings WHERE training_id = ?";
 $stmt = $gobrik_conn->prepare($sql);
@@ -142,7 +149,7 @@ if ($test) {
             FROM training_registrations_tb r
             LEFT JOIN tb_ecobrickers e2 ON e2.buwana_id = r.buwana_id
             WHERE r.training_id = ?
-              AND r.status NOT IN ('cancelled', 'expired')";
+              AND r.status NOT IN ('cancelled', 'expired', 'unverified')";
     $stmt = $gobrik_conn->prepare($sql);
     $stmt->bind_param('ii', $training_id, $training_id);
     $stmt->execute();

@@ -194,7 +194,7 @@ $sql_trainings_3p = "SELECT
     COALESCE((SELECT COUNT(*)
               FROM training_registrations_tb r
               WHERE r.training_id = t.training_id
-                AND r.status NOT IN ('cancelled','expired')), 0) AS registrant_count,
+                AND r.status NOT IN ('cancelled','expired','unverified')), 0) AS registrant_count,
     COALESCE((SELECT COUNT(*)
               FROM training_pledges_tb p
               WHERE p.training_id = t.training_id

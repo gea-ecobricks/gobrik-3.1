@@ -1,5 +1,6 @@
 <?php
 require_once '../earthenAuth_helper.php';
+require_once '../guestRegistration_helper.php';
 
 // Set page variables
 $lang = basename(dirname($_SERVER['SCRIPT_NAME']));
@@ -191,7 +192,7 @@ if ($result->num_rows > 0) {
     // Current live stats
     $count_stmt = $gobrik_conn->prepare("
         SELECT
-            (SELECT COUNT(*) FROM training_registrations_tb WHERE training_id = ?) AS total_regs,
+            (SELECT COUNT(*) FROM training_registrations_tb WHERE training_id = ? AND status IN " . GUEST_ACTIVE_REG_STATUSES_SQL . ") AS total_regs,
             (SELECT COUNT(*) FROM training_pledges_tb WHERE training_id = ? AND pledge_status IN ('active','invited','paid')) AS total_pledges,
             (SELECT COALESCE(SUM(pledged_amount_idr),0) FROM training_pledges_tb WHERE training_id = ? AND pledge_status IN ('active','invited','paid')) AS total_amount
     ");
@@ -299,6 +300,16 @@ if (isset($_GET['pledged']) && $_GET['pledged'] == 1) {
 )) {
     $show_free_registered_notice = true;
 }
+
+// Guest (email-only) registration — Phase 1: free trainings, visitors not logged in
+$guest_registration_available = !$is_logged_in && $payment_mode === 'free';
+$guest_csrf = '';
+if ($guest_registration_available) {
+    $guest_csrf = guestCsrfToken();
+    guestMarkFormShown($training_id);
+}
+$guest_result = (isset($_GET['guest']) && $_GET['guest'] === 'sent') ? 'sent' : '';
+$guest_error = preg_replace('/[^a-z_]/', '', (string)($_GET['guest_error'] ?? ''));
 
 $gobrik_conn->close();
 
@@ -437,15 +448,37 @@ echo '<!DOCTYPE html>
 </div>
 
 <script>
-const TRAINING_PAYMENT_MODE = <?php echo json_encode($payment_mode); ?>;
+// ---- PHP-rendered constants: all PHP data enters JS here, never inside functions ----
+const TRAINING_PAYMENT_MODE = <?php echo json_encode($payment_mode, JSON_HEX_TAG) ?: '""'; ?>;
 const SUGGESTED_AMOUNT_IDR = <?php echo (int)$default_price_idr; ?>;
 const TRAINING_ID = <?php echo (int)$training_id; ?>;
-const ECOBRICKER_ID = <?php echo json_encode($ecobricker_id); ?>;
-const PLEDGE_DEADLINE_DISPLAY = <?php echo json_encode($pledge_deadline_display); ?>;
+const ECOBRICKER_ID = <?php echo $ecobricker_id ? (int)$ecobricker_id : 'null'; ?>;
+const PLEDGE_DEADLINE_DISPLAY = <?php echo json_encode($pledge_deadline_display, JSON_HEX_TAG) ?: '""'; ?>;
 const PLEDGED_AMOUNT_QUERY = <?php echo (int)$pledged_amount_from_query; ?>;
-const PLEDGED_DISPLAY_CURRENCY_QUERY = <?php echo json_encode($pledged_display_currency_from_query); ?>;
-const PLEDGED_DISPLAY_AMOUNT_QUERY = <?php echo json_encode($pledged_display_amount_from_query); ?>;
-const REGISTRATION_STATUS_CURRENT = <?php echo json_encode($registration_status_current); ?>;
+const PLEDGED_DISPLAY_CURRENCY_QUERY = <?php echo json_encode($pledged_display_currency_from_query, JSON_HEX_TAG) ?: '""'; ?>;
+const PLEDGED_DISPLAY_AMOUNT_QUERY = <?php echo json_encode($pledged_display_amount_from_query, JSON_HEX_TAG) ?: '""'; ?>;
+const REGISTRATION_STATUS_CURRENT = <?php echo json_encode($registration_status_current, JSON_HEX_TAG) ?: 'null'; ?>;
+
+const IS_LOGGED_IN = <?php echo $is_logged_in ? 'true' : 'false'; ?>;
+const IS_REGISTERED = <?php echo $is_registered ? 'true' : 'false'; ?>;
+const TRAINING_NAME = <?php echo json_encode($training_name, JSON_HEX_TAG) ?: '""'; ?>;
+const TRAINING_TITLE = <?php echo json_encode($training_title, JSON_HEX_TAG) ?: '""'; ?>;
+const TRAINING_TYPE_STR = <?php echo json_encode($training_type, JSON_HEX_TAG) ?: '""'; ?>;
+const TRAINING_DATE_STR = <?php echo json_encode($training_date, JSON_HEX_TAG) ?: '""'; ?>;
+const TRAINING_TIME_STR = <?php echo json_encode($training_time_txt, JSON_HEX_TAG) ?: '""'; ?>;
+const TRAINING_LOCATION_STR = <?php echo json_encode($training_location, JSON_HEX_TAG) ?: '""'; ?>;
+const DISPLAY_COST_STR = <?php echo json_encode($display_cost, JSON_HEX_TAG) ?: '""'; ?>;
+const USER_EMAIL = <?php echo json_encode($users_email_address, JSON_HEX_TAG) ?: '""'; ?>;
+const USER_FIRST_NAME = <?php echo json_encode($first_name, JSON_HEX_TAG) ?: '""'; ?>;
+
+// Guest (email-only) registration
+const GUEST_REG_AVAILABLE = <?php echo $guest_registration_available ? 'true' : 'false'; ?>;
+const GUEST_CSRF = <?php echo json_encode($guest_csrf, JSON_HEX_TAG) ?: '""'; ?>;
+const GUEST_RESULT = <?php echo json_encode($guest_result, JSON_HEX_TAG) ?: '""'; ?>;
+const GUEST_ERROR = <?php echo json_encode($guest_error, JSON_HEX_TAG) ?: '""'; ?>;
+const PAGE_LANG = <?php echo json_encode($lang, JSON_HEX_TAG) ?: '"en"'; ?>;
+const LOGIN_URL = <?php echo json_encode('/auth/redirect.php?redirect=' . urlencode('/' . $lang . '/register.php?id=' . $training_id . '&status=relanding'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?: '""'; ?>;
+const SIGNUP_URL = <?php echo json_encode(GUEST_BUWANA_SIGNUP_URL . '&redirect=courses.php', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?: '""'; ?>;
 
 const CURRENCY_RATES = {
     IDR: 1,
@@ -493,36 +526,34 @@ var rsvpMob = document.getElementById("rsvp-register-button-mobile");
 if (rsvpMob) rsvpMob.addEventListener("click", handleRegistrationClick);
 
 function handleRegistrationClick() {
-    <?php if ($is_logged_in && isset($ecobricker_id)): ?>
-        <?php if ($is_registered): ?>
-            openCancelRegistrationModal();
-        <?php else: ?>
-            if (TRAINING_PAYMENT_MODE === 'pledge_threshold') {
-                open3PRegistrationModal(
-                    <?php echo json_encode($training_name); ?>,
-                    <?php echo json_encode($training_type); ?>,
-                    <?php echo json_encode($training_date); ?>,
-                    <?php echo json_encode($training_time_txt); ?>,
-                    <?php echo json_encode($training_location); ?>,
-                    <?php echo json_encode($users_email_address); ?>,
-                    <?php echo json_encode($first_name); ?>
-                );
-            } else {
-                openConfirmRegistrationModal(
-                    <?php echo json_encode($training_name); ?>,
-                    <?php echo json_encode($training_type); ?>,
-                    <?php echo json_encode($training_date); ?>,
-                    <?php echo json_encode($training_time_txt); ?>,
-                    <?php echo json_encode($training_location); ?>,
-                    <?php echo json_encode($display_cost); ?>,
-                    <?php echo json_encode($users_email_address); ?>,
-                    <?php echo json_encode($first_name); ?>
-                );
-            }
-        <?php endif; ?>
-    <?php else: ?>
+    if (!IS_LOGGED_IN || ECOBRICKER_ID === null) {
         openInfoModal();
-    <?php endif; ?>
+        return;
+    }
+    if (IS_REGISTERED) {
+        openCancelRegistrationModal();
+        return;
+    }
+    openRegistrationModalForMode();
+}
+window.handleRegistrationClick = handleRegistrationClick;
+
+function openRegistrationModalForMode() {
+    if (TRAINING_PAYMENT_MODE === 'pledge_threshold') {
+        open3PRegistrationModal(TRAINING_NAME, TRAINING_TYPE_STR, TRAINING_DATE_STR, TRAINING_TIME_STR, TRAINING_LOCATION_STR, USER_EMAIL, USER_FIRST_NAME);
+    } else {
+        openConfirmRegistrationModal(TRAINING_NAME, TRAINING_TYPE_STR, TRAINING_DATE_STR, TRAINING_TIME_STR, TRAINING_LOCATION_STR, DISPLAY_COST_STR, USER_EMAIL, USER_FIRST_NAME);
+    }
+}
+
+// Apply the loaded page translations to freshly injected modal content
+function applyModalTranslations(container) {
+    const t = window.translations;
+    if (!t || !container) return;
+    container.querySelectorAll('[data-lang-id]').forEach(el => {
+        const key = el.getAttribute('data-lang-id');
+        if (t[key]) el.innerHTML = t[key];
+    });
 }
 
 function activateCustomTooltips(scope = document) {
@@ -592,23 +623,145 @@ function openInfoModal() {
 
     photobox.style.display = 'none';
 
+    const guestOption = GUEST_REG_AVAILABLE ? `
+            <p class="register-modal-or" data-lang-id="guest-001-or">or</p>
+            <div class="register-modal-actions register-modal-actions-column">
+                <a href="#" id="guest-register-option" class="confirm-button register-modal-action-wide register-button-muted" data-lang-id="guest-002-email-option">📧 Register with just my email</a>
+            </div>
+            <p class="register-modal-footnote" data-lang-id="guest-003-email-option-note">No account needed. We'll email you a confirmation link.</p>
+    ` : '';
+
     const content = `
         <div class="register-modal-stack register-modal-centered">
             <h1>🔑</h1>
-            <h2>Login to Register</h2>
-            <p>To register for this course you really must use your GoBrik account.</p>
+            ${GUEST_REG_AVAILABLE
+                ? '<h2 data-lang-id="guest-019-login-title">Register</h2><p data-lang-id="guest-018-login-intro">Log in or create a GoBrik account to register, or register with just your email.</p>'
+                : '<h2>Login to Register</h2><p>To register for this course you really must use your GoBrik account.</p>'}
             <div class="register-modal-actions register-modal-actions-column">
-                <a href="/auth/redirect.php?redirect=<?php echo urlencode('/en/register.php?id=' . $training_id . '&status=relanding'); ?>" class="confirm-button enabled register-modal-action-wide">Login</a>
-                <a href="https://buwana.ecobricks.org/en/signup-1.php?app=gbrk_f2c61a85a4cd4b8b89a7&redirect=courses.php" class="confirm-button enabled register-modal-action-wide">Sign Up</a>
+                <a href="${escapeHtml(LOGIN_URL)}" class="confirm-button enabled register-modal-action-wide">Login</a>
+                <a href="${escapeHtml(SIGNUP_URL)}" class="confirm-button enabled register-modal-action-wide">Sign Up</a>
             </div>
+            ${guestOption}
             <p class="register-modal-footnote">GoBrik authentication is powered by Buwana SSO for regenerative apps</p>
         </div>
     `;
 
     messageContainer.innerHTML = content;
+    applyModalTranslations(messageContainer);
+    modal.classList.remove('modal-hidden');
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
     activateCustomTooltips(messageContainer);
+
+    const guestLink = document.getElementById('guest-register-option');
+    if (guestLink) {
+        guestLink.addEventListener('click', function (e) {
+            e.preventDefault();
+            openGuestRegistrationModal('');
+        });
+    }
+}
+
+// Email-only registration form (no GoBrik account). POSTs to guest_registration.php.
+function openGuestRegistrationModal(errorCode) {
+    const modal = document.getElementById('form-modal-message');
+    const messageContainer = modal.querySelector('.modal-message');
+    const photobox = document.getElementById('modal-photo-box');
+
+    photobox.style.display = 'none';
+
+    const errorHtml = errorCode
+        ? `<p class="guest-form-error" data-lang-id="guest-err-${escapeHtml(errorCode)}">${escapeHtml(guestErrorFallback(errorCode))}</p>`
+        : '';
+
+    const content = `
+        <div class="register-modal-stack register-modal-centered">
+            <h1>📧</h1>
+            <h2 data-lang-id="guest-004-form-title">Register with your email</h2>
+            <p class="guest-form-training">${escapeHtml(TRAINING_NAME)}</p>
+            <p data-lang-id="guest-005-form-intro">No GoBrik account needed. Enter your name and email and we'll send you a link to confirm your spot.</p>
+            ${errorHtml}
+            <form method="post" action="guest_registration.php" class="guest-form" id="guest-form">
+                <input type="hidden" name="training_id" value="${TRAINING_ID}">
+                <input type="hidden" name="csrf" value="${escapeHtml(GUEST_CSRF)}">
+                <input type="hidden" name="lang" value="${escapeHtml(window.currentLanguage || PAGE_LANG)}">
+                <div class="guest-form-hp" aria-hidden="true">
+                    <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <label class="guest-form-label" for="guest-full-name" data-lang-id="guest-006-name-label">Full name</label>
+                <input type="text" id="guest-full-name" name="full_name" required minlength="2" maxlength="255" autocomplete="name" class="guest-form-input">
+                <label class="guest-form-label" for="guest-email" data-lang-id="guest-007-email-label">Email</label>
+                <input type="email" id="guest-email" name="email" required maxlength="255" autocomplete="email" class="guest-form-input">
+                <label class="guest-form-consent">
+                    <input type="checkbox" name="consent" value="1" required>
+                    <span data-lang-id="guest-008-consent">I agree that GoBrik may store my name and email to manage this registration. Guest details are deleted 3 months after the course.</span>
+                </label>
+                <button type="submit" class="confirm-button enabled register-modal-action-wide" data-lang-id="guest-009-submit">Send my confirmation link</button>
+            </form>
+            <p class="register-modal-footnote">
+                <span data-lang-id="guest-010-prefer-account">Prefer a full account?</span>
+                <a href="${escapeHtml(SIGNUP_URL)}" data-lang-id="guest-011-create-account">Create a GoBrik account</a>
+            </p>
+        </div>
+    `;
+
+    messageContainer.innerHTML = content;
+    applyModalTranslations(messageContainer);
+    modal.classList.remove('modal-hidden');
+    modal.style.display = 'flex';
+    document.body.classList.add('modal-open');
+
+    const form = document.getElementById('guest-form');
+    form.addEventListener('submit', function () {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+    });
+    const nameField = document.getElementById('guest-full-name');
+    if (nameField) nameField.focus();
+}
+
+function guestErrorFallback(code) {
+    const messages = {
+        name: 'Please enter your full name.',
+        email: 'Please enter a valid email address.',
+        consent: 'Please tick the box to agree to us storing your name and email.',
+        rate: 'Too many registrations from your connection. Please try again in an hour.',
+        expired: 'Your form expired. Please try again.',
+        failed: 'Something went wrong saving your registration. Please try again.',
+        email_send: "We saved your registration but couldn't send the confirmation email. Please try again in a few minutes.",
+        not_available: "Email-only registration isn't available for this course yet. Please log in or create an account.",
+        invalid: 'Something was missing from the form. Please try again.'
+    };
+    return messages[code] || messages.invalid;
+}
+
+function openGuestSentModal() {
+    const modal = document.getElementById('form-modal-message');
+    const messageContainer = modal.querySelector('.modal-message');
+    const photobox = document.getElementById('modal-photo-box');
+
+    photobox.style.display = 'none';
+
+    const content = `
+        <div class="register-modal-stack register-modal-centered">
+            <h1>📬</h1>
+            <h2 data-lang-id="guest-012-sent-title">Check your inbox!</h2>
+            <p data-lang-id="guest-013-sent-body">We've sent you an email with a link to confirm your registration. Your spot is secured once you click Confirm. Don't see it? Check your spam folder.</p>
+            <div class="register-modal-actions register-modal-actions-column">
+                <a href="register.php?id=${TRAINING_ID}" class="confirm-button enabled register-modal-action-wide" data-lang-id="guest-017-ok">Got it!</a>
+            </div>
+            <p class="register-modal-footnote">
+                <span data-lang-id="guest-014-sent-account">Want to keep track of all your courses? You can also create a free GoBrik account.</span>
+                <a href="${escapeHtml(SIGNUP_URL)}" data-lang-id="guest-011-create-account">Create a GoBrik account</a>
+            </p>
+        </div>
+    `;
+
+    messageContainer.innerHTML = content;
+    applyModalTranslations(messageContainer);
+    modal.classList.remove('modal-hidden');
+    modal.style.display = 'flex';
+    document.body.classList.add('modal-open');
 }
 
 function closeInfoModal() {
@@ -960,27 +1113,8 @@ if (isset($_GET['status']) && $_GET['status'] == 'relanding') {
 if ($relanding): ?>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    if (TRAINING_PAYMENT_MODE === 'pledge_threshold') {
-        open3PRegistrationModal(
-            <?php echo json_encode($training_name); ?>,
-            <?php echo json_encode($training_type); ?>,
-            <?php echo json_encode($training_date); ?>,
-            <?php echo json_encode($training_time_txt); ?>,
-            <?php echo json_encode($training_location); ?>,
-            <?php echo json_encode($users_email_address); ?>,
-            <?php echo json_encode($first_name); ?>
-        );
-    } else {
-        openConfirmRegistrationModal(
-            <?php echo json_encode($training_name); ?>,
-            <?php echo json_encode($training_type); ?>,
-            <?php echo json_encode($training_date); ?>,
-            <?php echo json_encode($training_time_txt); ?>,
-            <?php echo json_encode($training_location); ?>,
-            <?php echo json_encode($display_cost); ?>,
-            <?php echo json_encode($users_email_address); ?>,
-            <?php echo json_encode($first_name); ?>
-        );
+    if (IS_LOGGED_IN && ECOBRICKER_ID !== null && !IS_REGISTERED) {
+        openRegistrationModalForMode();
     }
 });
 </script>
@@ -989,7 +1123,7 @@ document.addEventListener("DOMContentLoaded", function() {
 <?php if (isset($_GET['registered']) && $_GET['registered'] == 1): ?>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    openRegistrationSuccessModal("<?php echo htmlspecialchars($training_title, ENT_QUOTES, 'UTF-8'); ?>");
+    openRegistrationSuccessModal(TRAINING_TITLE);
 });
 
 function openRegistrationSuccessModal(trainingTitle) {
@@ -1023,11 +1157,11 @@ function openRegistrationSuccessModal(trainingTitle) {
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     openPledgeSuccessModal(
-        <?php echo json_encode($training_title); ?>,
-        <?php echo json_encode($pledge_deadline_display); ?>,
-        <?php echo (int)$pledged_amount_from_query; ?>,
-        <?php echo json_encode($pledged_display_currency_from_query); ?>,
-        <?php echo json_encode($pledged_display_amount_from_query); ?>
+        TRAINING_TITLE,
+        PLEDGE_DEADLINE_DISPLAY,
+        PLEDGED_AMOUNT_QUERY,
+        PLEDGED_DISPLAY_CURRENCY_QUERY,
+        PLEDGED_DISPLAY_AMOUNT_QUERY
     );
 });
 
@@ -1061,6 +1195,18 @@ function openPledgeSuccessModal(trainingTitle, pledgeDeadlineText, pledgedAmount
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
 }
+</script>
+<?php endif; ?>
+
+<?php if ($guest_result === 'sent' || ($guest_error !== '' && $guest_registration_available)): ?>
+<script>
+window.addEventListener('load', function () {
+    if (GUEST_RESULT === 'sent') {
+        openGuestSentModal();
+    } else if (GUEST_ERROR !== '') {
+        openGuestRegistrationModal(GUEST_ERROR);
+    }
+});
 </script>
 <?php endif; ?>
 

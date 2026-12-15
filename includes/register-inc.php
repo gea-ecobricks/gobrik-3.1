@@ -414,6 +414,78 @@
     background: grey !important;
 }
 
+/* ---------------- Guest (email-only) registration ---------------- */
+
+.register-modal-or {
+    margin: 6px 0;
+    color: grey;
+}
+
+.guest-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: left;
+}
+
+.guest-form-training {
+    font-weight: bold;
+    margin-top: 0;
+}
+
+.guest-form-label {
+    width: 80%;
+    margin-top: 10px;
+    font-size: 0.95em;
+}
+
+.guest-form-input {
+    width: 80%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    margin-top: 4px;
+    border-radius: 8px;
+    border: 1px solid grey;
+    font-size: 1em;
+    background: var(--general-background);
+    color: var(--text-color);
+}
+
+.guest-form-consent {
+    width: 80%;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 14px 0;
+    font-size: 0.9em;
+    color: var(--subdued-text);
+}
+
+.guest-form-consent input {
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.guest-form button[disabled] {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.guest-form-error {
+    color: #d9534f;
+    font-weight: bold;
+}
+
+/* Honeypot: hidden from people, visible to naive bots */
+.guest-form-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 .register-button-danger {
     background: red !important;
     color: white !important;
