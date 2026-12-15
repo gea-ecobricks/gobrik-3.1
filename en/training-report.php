@@ -24,7 +24,8 @@ $user_ecobricker_id = getEcobrickerID($buwana_id);
 // ✅ Fetch User Role
 $gea_status = getGEA_status($buwana_id);
 
-if (!$gea_status || stripos($gea_status, 'trainer') === false) {
+// Edit: this course's trainers and admins. Create: any trainer or admin.
+if (!canSaveTraining($gobrik_conn, $buwana_id, intval($_GET['training_id'] ?? 0))) {
     header("Location: dashboard.php?error=unauthorized");
     exit();
 }

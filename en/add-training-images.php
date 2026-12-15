@@ -25,10 +25,6 @@ require_once '../gobrikconn_env.php';
 // ✅ Fetch User Role
 $gea_status = getGEA_status($buwana_id);
 
-if (!$gea_status || stripos($gea_status, 'trainer') === false) {
-    header("Location: dashboard.php?error=unauthorized");
-    exit();
-}
 
 // PART 3: ✅ Fetch User Details
 require_once '../buwanaconn_env.php';
@@ -73,6 +69,18 @@ if ($training_id === 0) {
     die(json_encode(['error' => "No valid training record found."]));
 }
 
+// Only this course's trainers and admins (the POST may name a different training than the URL)
+$training_id_to_edit = isset($_POST['training_id']) ? intval($_POST['training_id']) : $training_id;
+if (!canManageTraining($gobrik_conn, $buwana_id, $training_id_to_edit)
+    || !canManageTraining($gobrik_conn, $buwana_id, $training_id)) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        http_response_code(403);
+        die(json_encode(['error' => 'You do not have access to this training.']));
+    }
+    header("Location: dashboard.php?error=unauthorized");
+    exit();
+}
+
 // ✅ Fetch training images from database
 $sql_fetch = "SELECT training_title,
                      training_photo0_main, training_photo0_tmb,
@@ -111,6 +119,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['training_id'])) {
         $deleted_images = json_decode($_POST['deleted_images'], true);
         if (is_array($deleted_images) && count($deleted_images) > 0) {
             foreach ($deleted_images as $photo_field) {
+                // Used as a column name in SQL, so accept only real photo columns
+                if (!is_string($photo_field) || !preg_match('/^training_photo[0-6]_main$/D', $photo_field)) {
+                    continue;
+                }
                 deleteTrainingImage($training_id, $photo_field, $gobrik_conn);
             }
         }

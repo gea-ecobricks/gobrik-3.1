@@ -24,6 +24,13 @@ if ($training_id <= 0) {
     exit();
 }
 
+// Only this course's trainers and admins
+if (!canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'You do not have permission to edit this training.']);
+    exit();
+}
+
 $upload_dir = '../trainings/photos/';
 $thumbnail_dir = '../trainings/tmbs/';
 

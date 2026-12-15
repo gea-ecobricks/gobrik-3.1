@@ -20,6 +20,10 @@
 -- training_pledges_tb and payments_tb. Phase 3 links guests to
 -- Buwana accounts via guest_registrants_tb.buwana_id.
 --
+-- Trainers can turn guest signups on or off per training from the
+-- bottom of launch-training.php (tb_trainings.allow_guest_signup).
+--
+-- Run BEFORE deploying the code, which depends on these columns.
 -- Run once against the GoBrik database (MariaDB 10.11 in production;
 -- CHECK constraints are enforced from MariaDB 10.2).
 -- ============================================================
@@ -79,3 +83,11 @@ ALTER TABLE training_registrations_tb
 --   'unverified' — guest registration awaiting email confirmation.
 -- Every query that counts registrants must exclude it, along with
 -- 'cancelled' and 'expired'.
+
+
+-- Per-training switch for guest signups. Defaults to 1 (on).
+-- Has no effect on 3P trainings until Phase 2.
+ALTER TABLE tb_trainings
+    ADD COLUMN allow_guest_signup TINYINT(1) NOT NULL DEFAULT 1
+        COMMENT 'Allow guest (email-only) signups on the registration page'
+        AFTER show_signup_count;

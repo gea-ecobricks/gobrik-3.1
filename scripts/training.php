@@ -15,6 +15,12 @@ if ($conn->connect_error) {
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'delete_training') {
     $training_id = $_POST['training_id'];
 
+    require_once '../earthenAuth_helper.php';
+    if (!isLoggedIn() || !canManageTraining($gobrik_conn, $_SESSION['buwana_id'], (int)($training_id))) {
+        http_response_code(403);
+        exit('You do not have permission to edit this training.');
+    }
+
     // Delete the training record
     $delete_stmt = $conn->prepare("DELETE FROM tb_trainings WHERE training_id = ?");
     $delete_stmt->bind_param("s", $training_id);

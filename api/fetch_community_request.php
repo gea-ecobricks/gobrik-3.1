@@ -18,6 +18,13 @@ if ($training_id <= 0) {
 require_once '../gobrikconn_env.php';
 require_once '../buwanaconn_env.php';
 
+// Includes the requester's contact details: only this course's trainers and admins
+if (!canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'You do not have access to this training.']);
+    exit();
+}
+
 // Fetch training details
 $sql = "SELECT t.training_id, t.training_title, t.training_subtitle, t.training_date,
                t.training_time_txt, t.training_language, t.training_location,

@@ -69,7 +69,8 @@ require_once '../gobrikconn_env.php';
 // ✅ Fetch User Role
 $gea_status = getGEA_status($buwana_id);
 
-if (!$gea_status || stripos($gea_status, 'trainer') === false) {
+// Edit: this course's trainers and admins. Create: any trainer or admin.
+if (!canSaveTraining($gobrik_conn, $buwana_id, $training_id)) {
     header("Location: dashboard.php?error=unauthorized");
     exit();
 }
@@ -129,6 +130,7 @@ $trainer_contact_email = '';
 $earthcal_event_url = '';
 $show_report = 0;
 $show_signup_count = 0;
+$allow_guest_signup = 1;
 $training_date = null;
 $no_participants = '';
 $lead_trainer = '';
@@ -182,7 +184,7 @@ if ($editing) {
     $sql_fetch = "SELECT training_title, training_subtitle, lead_trainer, country_id, training_date, training_time_txt, no_participants,
                   training_type, training_language, briks_made, avg_brik_weight, training_location,
                   training_summary, training_agenda, training_success, training_challenges, training_lessons_learned,
-                  youtube_result_video, moodle_url, ready_to_show, show_report, show_signup_count, featured_description, community_id,
+                  youtube_result_video, moodle_url, ready_to_show, show_report, show_signup_count, allow_guest_signup, featured_description, community_id,
                   zoom_link, zoom_link_full, earthcal_event_url, feature_photo1_main, feature_photo1_tmb, feature_photo2_main, feature_photo2_tmb, feature_photo3_main, feature_photo3_tmb,
                   registration_scope, trainer_contact_email,
                   Cost, Currency, display_cost,
@@ -198,7 +200,7 @@ if ($editing) {
         $training_title, $training_subtitle, $lead_trainer, $country_id, $training_date, $training_time_txt, $no_participants,
         $training_type, $training_language, $briks_made, $avg_brik_weight, $training_location,
         $training_summary, $training_agenda, $training_success, $training_challenges,
-        $training_lessons_learned, $youtube_result_video, $moodle_url, $ready_to_show, $show_report, $show_signup_count, $featured_description, $community_id,
+        $training_lessons_learned, $youtube_result_video, $moodle_url, $ready_to_show, $show_report, $show_signup_count, $allow_guest_signup, $featured_description, $community_id,
         $zoom_link, $zoom_link_full, $earthcal_event_url, $feature_photo1_main, $feature_photo1_tmb, $feature_photo2_main, $feature_photo2_tmb, $feature_photo3_main, $feature_photo3_tmb,
         $registration_scope, $trainer_contact_email,
         $cost, $currency, $display_cost,
@@ -281,6 +283,9 @@ if ($editing) {
         $selected_trainers[] = $row['ecobricker_id'];
     }
     $stmt_tr->close();
+} else {
+    // Creator is a trainer by default: only listed trainers can edit the course later
+    $selected_trainers[] = getEcobrickerID($buwana_id);
 }
 
 $selected_trainers_data = [];
@@ -917,6 +922,27 @@ if (!empty($community_id)) {
 
 
 
+    <!-- Guest Signup Toggle -->
+    <div class="form-row" style="display:flex;flex-flow:row;background-color:var(--lighter);padding:20px;border:grey 1px solid;border-radius:12px;margin-top:20px;">
+        <div id="left-colum" style="width: 100%;">
+            <label for="allow_guest_signup" data-lang-id="023-guest-signup-title">📧 Allow Guest Signups</label>
+            <p class="form-caption" data-lang-id="023-guest-signup-caption" style="margin-top:10px;">
+                Let people register with just their name and email, without creating a GoBrik account. Turn this off to require an account. Guests who have already registered keep their place.
+            </p>
+            <p class="form-caption" id="guest-signup-3p-note" data-lang-id="023-guest-signup-3p-note" style="margin-top:10px;display:none;">
+                ⚠️ Guest signups aren't available yet for Pledge, Proceed and Pay courses. Your choice here will apply if you turn that off.
+            </p>
+        </div>
+
+        <div id="right-column" style="width:100px; justify-content:center;">
+            <label class="toggle-switch" id="guest-signup-switch">
+                <input type="checkbox" id="allow_guest_signup" name="allow_guest_signup" value="1"
+                    <?php echo $allow_guest_signup ? 'checked' : ''; ?>>
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
     <!-- Launch Training Toggle -->
     <div class="form-row" style="display:flex;flex-flow:row;background-color:var(--lighter);padding:20px;border:grey 1px solid;border-radius:12px;margin-top:20px;">
         <div id="left-colum" style="width: 100%;">
@@ -1102,10 +1128,16 @@ document.addEventListener("DOMContentLoaded", function() {
 function init3PToggle() {
     const toggle = document.getElementById('enable_3p');
     const box = document.getElementById('threep-settings-box');
+    const guestNote = document.getElementById('guest-signup-3p-note');
+    const guestSwitch = document.getElementById('guest-signup-switch');
 
     function refresh() {
         const enabled = !!toggle.checked;
         box.style.display = enabled ? 'block' : 'none';
+        // Guest signups don't apply to 3P courses yet. Dim the switch rather than
+        // disabling it: a disabled checkbox isn't posted and would be saved as off.
+        if (guestNote) guestNote.style.display = enabled ? 'block' : 'none';
+        if (guestSwitch) guestSwitch.style.opacity = enabled ? '0.4' : '1';
         sync3PMode();
     }
 

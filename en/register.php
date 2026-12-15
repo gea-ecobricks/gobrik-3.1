@@ -60,6 +60,7 @@ $training_agenda = '';
 $registration_scope = '';
 $ready_to_show = 0;
 $show_signup_count = 0;
+$allow_guest_signup = 0;
 $no_participants = 0;
 $pledge_deadline_display = 'the pledge deadline';
 $pledged_amount_from_query = 0;
@@ -187,6 +188,7 @@ if ($result->num_rows > 0) {
 
     // Signup count settings
     $show_signup_count = intval($row['show_signup_count'] ?? 0);
+    $allow_guest_signup = intval($row['allow_guest_signup'] ?? 1);
     $no_participants = intval($row['no_participants'] ?? 0);
 
     // Current live stats
@@ -301,8 +303,9 @@ if (isset($_GET['pledged']) && $_GET['pledged'] == 1) {
     $show_free_registered_notice = true;
 }
 
-// Guest (email-only) registration — Phase 1: free trainings, visitors not logged in
-$guest_registration_available = !$is_logged_in && $payment_mode === 'free';
+// Guest (email-only) registration — Phase 1: free trainings, visitors not logged in,
+// and only if the trainer allows it (toggle in launch-training.php)
+$guest_registration_available = !$is_logged_in && $payment_mode === 'free' && $allow_guest_signup === 1;
 $guest_csrf = '';
 if ($guest_registration_available) {
     $guest_csrf = guestCsrfToken();
@@ -1198,11 +1201,14 @@ function openPledgeSuccessModal(trainingTitle, pledgeDeadlineText, pledgedAmount
 </script>
 <?php endif; ?>
 
-<?php if ($guest_result === 'sent' || ($guest_error !== '' && $guest_registration_available)): ?>
+<?php if ($guest_result === 'sent' || ($guest_error !== '' && $guest_registration_available) || ($guest_error === 'not_available' && !$is_logged_in)): ?>
 <script>
 window.addEventListener('load', function () {
     if (GUEST_RESULT === 'sent') {
         openGuestSentModal();
+    } else if (!GUEST_REG_AVAILABLE) {
+        // Guest signups were turned off while the form was open
+        openInfoModal();
     } else if (GUEST_ERROR !== '') {
         openGuestRegistrationModal(GUEST_ERROR);
     }

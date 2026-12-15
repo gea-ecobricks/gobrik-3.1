@@ -13,7 +13,8 @@ TEXT TRANSLATION SNIPPETS FOR GOBRIK.com
 
 const en_Page_Translations = {
 
+    "023-guest-signup-title": "📧 Allow Guest Signups",
+    "023-guest-signup-caption": "Let people register with just their name and email, without creating a GoBrik account. Turn this off to require an account. Guests who have already registered keep their place.",
+    "023-guest-signup-3p-note": "⚠️ Guest signups aren't available yet for Pledge, Proceed and Pay courses. Your choice here will apply if you turn that off.",
 
-
-
-    };
+};

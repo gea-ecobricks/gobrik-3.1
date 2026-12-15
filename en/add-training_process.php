@@ -21,6 +21,13 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 $training_id = isset($_POST['training_id']) ? intval($_POST['training_id']) : 0;
 $editing = ($training_id > 0);
 
+// Edit: this course's trainers and admins. Create: any trainer or admin.
+if (!canSaveTraining($gobrik_conn, $buwana_id, $training_id)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'You do not have permission to edit this training.']);
+    exit();
+}
+
 $training_title = trim($_POST['training_title'] ?? '');
 $training_subtitle = trim($_POST['training_subtitle'] ?? '');
 $lead_trainer = trim($_POST['lead_trainer'] ?? '');
@@ -47,6 +54,11 @@ $training_lessons_learned = trim($_POST['training_lessons_learned'] ?? '');
 $training_location = trim($_POST['training_location'] ?? '');
 $training_type = trim($_POST['training_type'] ?? '');
 $trainers = isset($_POST['trainers']) && is_array($_POST['trainers']) ? array_map('intval', $_POST['trainers']) : [];
+
+// A course with no trainers could only be edited by admins, so default to whoever is saving it
+if (empty($trainers) && ($own_id = (int)getEcobrickerID($buwana_id)) > 0) {
+    $trainers = [$own_id];
+}
 
 $no_participants = filter_var($_POST['no_participants'], FILTER_VALIDATE_INT) ?? 0;
 $briks_made = filter_var($_POST['briks_made'], FILTER_VALIDATE_INT) ?? 0;

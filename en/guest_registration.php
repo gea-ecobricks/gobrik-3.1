@@ -67,7 +67,7 @@ require_once '../gobrikconn_env.php';
 
 $stmt = $gobrik_conn->prepare(
     "SELECT training_title, training_date, training_time_txt, training_type, lead_trainer,
-            trainer_contact_email, feature_photo1_tmb, payment_mode, ready_to_show
+            trainer_contact_email, feature_photo1_tmb, payment_mode, ready_to_show, allow_guest_signup
      FROM tb_trainings WHERE training_id = ?"
 );
 $stmt->bind_param('i', $training_id);
@@ -79,8 +79,8 @@ if (!$training || (int)$training['ready_to_show'] !== 1) {
     header('Location: courses.php');
     exit();
 }
-// Phase 1: guest registration is only for free trainings
-if (($training['payment_mode'] ?? 'free') !== 'free') {
+// Phase 1: guest registration is only for free trainings, and only if the trainer allows it
+if (($training['payment_mode'] ?? 'free') !== 'free' || (int)$training['allow_guest_signup'] !== 1) {
     guestRedirect($training_id, 'guest_error=not_available');
 }
 

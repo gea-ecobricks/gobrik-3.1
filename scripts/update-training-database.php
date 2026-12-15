@@ -4,6 +4,12 @@ include '../gobrikconn_env.php';
 
 $training_id = $_GET['training_id'];
 
+require_once '../earthenAuth_helper.php';
+if (!isLoggedIn() || !canManageTraining($gobrik_conn, $_SESSION['buwana_id'], (int)($training_id))) {
+    http_response_code(403);
+    exit('You do not have permission to edit this training.');
+}
+
 // Create connection to the database
 $conn = new mysqli($servername, $username, $password, $dbname);
 

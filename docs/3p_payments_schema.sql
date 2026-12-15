@@ -579,6 +579,7 @@ CREATE TABLE `tb_trainings` (
                                 `max_pledge_idr` int(10) unsigned DEFAULT NULL,
                                 `show_report` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Showing the final training report on ecobricks.org',
                                 `show_signup_count` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Show the signup count on the public registration page',
+                                `allow_guest_signup` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Allow guest (email-only) signups on the registration page',
                                 `earthcal_event_url` text DEFAULT NULL,
                                 PRIMARY KEY (`training_id`),
                                 KEY `fk_training_community` (`community_id`),

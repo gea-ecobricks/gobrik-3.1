@@ -18,6 +18,13 @@ if ($training_id <= 0 || !in_array($ready_to_show, [0,1], true)) {
     exit();
 }
 
+// Only this course's trainers and admins
+if (!canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'You do not have permission to edit this training.']);
+    exit();
+}
+
 $stmt = $gobrik_conn->prepare("UPDATE tb_trainings SET ready_to_show = ? WHERE training_id = ?");
 if (!$stmt) {
     echo json_encode(['success' => false, 'error' => 'db']);

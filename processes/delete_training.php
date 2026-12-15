@@ -1,10 +1,23 @@
 <?php
-session_start();
+require_once '../earthenAuth_helper.php'; // starts the session
 require_once '../gobrikconn_env.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $training_id = $_POST['training_id'] ?? null;
+    $training_id = (int)($_POST['training_id'] ?? 0);
+
+    // Only this course's trainers and admins may delete it
+    if (!isLoggedIn()) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Please log in.']);
+        exit();
+    }
+    if ($training_id > 0 && !canManageTraining($gobrik_conn, $_SESSION['buwana_id'], $training_id)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'You do not have permission to delete this training.']);
+        exit();
+    }
+
     if ($training_id) {
         // Delete child rows first to satisfy FK constraints.
         // Order: registrations first (FK → pledges ON SET NULL), then pledges, then training.

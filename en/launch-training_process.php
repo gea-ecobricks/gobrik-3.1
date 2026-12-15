@@ -150,6 +150,13 @@ if ($training_id <= 0 && isset($_GET['id'])) {
 }
 $editing = ($training_id > 0);
 
+// Edit: this course's trainers and admins. Create: any trainer or admin.
+if (!canSaveTraining($gobrik_conn, $buwana_id, $training_id)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'You do not have permission to edit this training.']);
+    exit();
+}
+
 
 /* ---------------------------------------------------------
    Load existing long-text fields when editing
@@ -200,6 +207,7 @@ $moodle_url = trim($_POST['moodle_url'] ?? '');
 $ready_to_show = normalizeCheckbox('ready_to_show');
 $show_report = normalizeCheckbox('show_report');
 $show_signup_count = normalizeCheckbox('show_signup_count');
+$allow_guest_signup = normalizeCheckbox('allow_guest_signup');
 
 $featured_description = trim($_POST['featured_description'] ?? '');
 $training_summary = isset($_POST['training_summary']) ? trim($_POST['training_summary']) : $existing_summary;
@@ -228,6 +236,11 @@ $community_id = normalizeIntOrNull($_POST['community_id'] ?? null, 1, 99999999);
 $trainers = isset($_POST['trainers']) && is_array($_POST['trainers'])
     ? array_values(array_unique(array_map('intval', $_POST['trainers'])))
     : [];
+
+// A course with no trainers could only be edited by admins, so default to whoever is saving it
+if (empty($trainers) && ($own_id = (int)getEcobrickerID($buwana_id)) > 0) {
+    $trainers = [$own_id];
+}
 
 /* ---------------------------------------------------------
    3P / payment mode inputs
@@ -403,6 +416,7 @@ try {
         'ready_to_show' => $ready_to_show,
         'show_report' => $show_report,
         'show_signup_count' => $show_signup_count,
+        'allow_guest_signup' => $allow_guest_signup,
         'featured_description' => $featured_description,
         'community_id' => $community_id,
         'zoom_link' => $zoom_link,

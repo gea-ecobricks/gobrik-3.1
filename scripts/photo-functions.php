@@ -292,7 +292,17 @@ function deleteProject($projectId, $conn) {
 
 
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'delete_training') {
-    $training_id = $_POST['training_id'];
+    $training_id = (int)($_POST['training_id'] ?? 0);
+
+    // This file is included by many pages, so the check has to live here
+    require_once __DIR__ . '/../earthenAuth_helper.php';
+    $auth_conn = $gobrik_conn ?? ($conn ?? null);
+    if (!$auth_conn || !isLoggedIn() || !canManageTraining($auth_conn, $_SESSION['buwana_id'], $training_id)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'You do not have permission to delete this training.']);
+        exit;
+    }
+
     $deleteResult = deleteTraining($training_id, $conn);
     if ($deleteResult === true) {
         // Simple JSON confirmation for AJAX handlers

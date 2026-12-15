@@ -31,10 +31,10 @@ function isLoggedIn() {
 }
 
 /**
- * Whether a user may see or message the participants of a training:
- * they are one of its trainers (tb_training_trainers) or a GoBrik admin.
- * Used by the trainee/pledger APIs and the trainee sender, which expose
- * participants' names and email addresses.
+ * Whether a user may edit or delete a training, or see and message its
+ * participants: they are one of its trainers (tb_training_trainers) or a
+ * GoBrik admin. Every endpoint that changes a training, or exposes its
+ * participants' details, must check this.
  */
 function canManageTraining($gobrik_conn, $buwana_id, $training_id) {
     if (!$buwana_id || !$training_id) {
@@ -59,6 +59,36 @@ function canManageTraining($gobrik_conn, $buwana_id, $training_id) {
     $allowed = $stmt->num_rows > 0;
     $stmt->close();
     return $allowed;
+}
+
+/** Whether a user may create trainings: any GEA trainer or GoBrik admin. */
+function canCreateTraining($gobrik_conn, $buwana_id) {
+    if (!$buwana_id) {
+        return false;
+    }
+    $sql = "SELECT 1 FROM tb_ecobrickers
+            WHERE buwana_id = ?
+              AND (LOWER(COALESCE(gea_status, '')) LIKE '%trainer%'
+                   OR LOWER(COALESCE(user_roles, '')) LIKE '%admin%')
+            LIMIT 1";
+    $stmt = $gobrik_conn->prepare($sql);
+    if (!$stmt) {
+        return false;
+    }
+    $buwana_id = (int)$buwana_id;
+    $stmt->bind_param('i', $buwana_id);
+    $stmt->execute();
+    $stmt->store_result();
+    $allowed = $stmt->num_rows > 0;
+    $stmt->close();
+    return $allowed;
+}
+
+/** Edit an existing training ($training_id > 0) or create a new one (0). */
+function canSaveTraining($gobrik_conn, $buwana_id, $training_id) {
+    return (int)$training_id > 0
+        ? canManageTraining($gobrik_conn, $buwana_id, $training_id)
+        : canCreateTraining($gobrik_conn, $buwana_id);
 }
 
 // Define $is_logged_in globally for all scripts including this file
