@@ -1,0 +1,2 @@
+# PHP error logs can contain passwords and personal details
+error_log*
