@@ -1,2 +1,22 @@
-# PHP error logs can contain passwords and personal details
+# Logs can contain passwords and personal details
 error_log*
+*.log
+
+# Server settings and credentials: never commit these
+/*_env.php
+.htaccess
+/config/
+
+# Installed on the server
+/vendor/
+composer.phar
+composer-setup.php
+
+# Uploads and language folders that exist only on the server
+/briks/
+/messenger-uploads/
+/projects/
+/trainings/
+/es/
+/fr/
+/id/
