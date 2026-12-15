@@ -1,5 +1,13 @@
 {
     "require": {
-        "stripe/stripe-php": "^19.4"
+        "stripe/stripe-php": "^19.4",
+        "firebase/php-jwt": "^6.11",
+        "guzzlehttp/guzzle": "^7.9",
+        "phpmailer/phpmailer": "^7.0"
+    },
+    "config": {
+        "audit": {
+            "block-insecure": false
+        }
     }
 }
