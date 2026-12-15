@@ -228,6 +228,11 @@ if ($send_email) {
     );
 
     if (!$sent) {
+        // Nothing went out, so don't let the resend cooldown block the next try
+        $stmt = $gobrik_conn->prepare("UPDATE training_registrations_tb SET token_sent_at = NULL WHERE access_token_hash = ?");
+        $stmt->bind_param('s', $token_hash);
+        $stmt->execute();
+        $stmt->close();
         guestRedirect($training_id, 'guest_error=email_send');
     }
 }

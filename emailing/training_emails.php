@@ -242,6 +242,11 @@ function sendGuestVerificationEmail(
     $mailgunApiKey = getenv('MAILGUN_API_KEY');
     $mailgunDomain = 'mail.gobrik.com';
 
+    if (!$mailgunApiKey) {
+        error_log('Mailgun (guest verification): MAILGUN_API_KEY is not set for this site');
+        return false;
+    }
+
     $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
 
     $subject = "Please confirm your registration for $training_title";
@@ -293,7 +298,7 @@ function sendGuestVerificationEmail(
             'form_params' => $params,
         ]);
         return $response->getStatusCode() === 200;
-    } catch (RequestException $e) {
+    } catch (Throwable $e) { // includes connection failures, which are not RequestExceptions
         error_log("Mailgun API Exception (guest verification): " . $e->getMessage());
         return false;
     }

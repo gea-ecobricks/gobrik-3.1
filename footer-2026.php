@@ -1,3 +1,9 @@
+<?php
+    // $lang is printed into links, scripts and a file path below: only allow our languages
+    if (!in_array($lang ?? '', ['en', 'id', 'es', 'fr'], true)) {
+        $lang = 'en';
+    }
+?>
 <!--FOOTER STARTS-->
 <div id="footer-full" style="margin-top:0px">
 

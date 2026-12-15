@@ -15,6 +15,8 @@
 
     // Set default in case something goes wrong
     $active_url = isset($uriParts[2]) ? $uriParts[2] : '';
+    // Goes inside quoted JavaScript in the language buttons, so encode anything that could end the string
+    $active_url = strtr($active_url, ["'" => '%27', '"' => '%22', '\\' => '%5C', '<' => '%3C', '>' => '%3E']);
 
     $gobrik_client_id = 'gbrk_f2c61a85a4cd4b8b89a7';
     $buwana_id_for_feedback = $buwana_id ?? ($_SESSION['buwana_id'] ?? '');

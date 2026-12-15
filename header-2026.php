@@ -1,6 +1,12 @@
 <!-- PHP starts by laying out canonical URLs for the page and language -->
 
 <?php
+    // $lang is printed into links, scripts and a file path below: only allow our languages
+    if (!in_array($lang ?? '', ['en', 'id', 'es', 'fr'], true)) {
+        $lang = 'en';
+    }
+    $is_logged_in = $is_logged_in ?? false;
+
 	$parts = explode ("/", $_SERVER['SCRIPT_NAME']);
 	$name = $parts [count($parts)-1];
 	if (strcmp($name, "welcome.php") == 0)
@@ -15,6 +21,8 @@
 
     // Set default in case something goes wrong
     $active_url = isset($uriParts[2]) ? $uriParts[2] : '';
+    // Goes inside quoted JavaScript in the language buttons, so encode anything that could end the string
+    $active_url = strtr($active_url, ["'" => '%27', '"' => '%22', '\\' => '%5C', '<' => '%3C', '>' => '%3E']);
 
     $gobrik_client_id = 'gbrk_f2c61a85a4cd4b8b89a7';
     $buwana_id_for_feedback = $buwana_id ?? ($_SESSION['buwana_id'] ?? '');
@@ -708,10 +716,10 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- LANGUAGE SELECTOR -->
 <div id="language-menu-slider" class="top-slider-menu" tabindex="-1" role="menu">
   <div class="lang-selector-box">
-    <button onclick="navigateTo('../id/<?php echo $active_url; ?>')">🇮🇩 IN</button>
-    <button onclick="navigateTo('../es/<?php echo $active_url; ?>')">🇪🇸 ES</button>
-    <button onclick="navigateTo('../fr/<?php echo $active_url; ?>')">🇫🇷 FR</button>
-    <button onclick="navigateTo('../en/<?php echo $active_url; ?>')">🇬🇧 EN</button>
+    <button onclick="navigateTo('../id/<?php echo htmlspecialchars($active_url); ?>')">🇮🇩 IN</button>
+    <button onclick="navigateTo('../es/<?php echo htmlspecialchars($active_url); ?>')">🇪🇸 ES</button>
+    <button onclick="navigateTo('../fr/<?php echo htmlspecialchars($active_url); ?>')">🇫🇷 FR</button>
+    <button onclick="navigateTo('../en/<?php echo htmlspecialchars($active_url); ?>')">🇬🇧 EN</button>
   </div>
 </div>
 

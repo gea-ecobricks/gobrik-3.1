@@ -1,15 +1,16 @@
-<!DOCTYPE html>
-
 <?php
-// Get the current page URL
-$current_url = "https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
+http_response_code(404);
 
-// Parse the URL and extract the directory name
-$url_parts = parse_url($current_url);
-$path_segments = explode('/', trim($url_parts['path'], '/'));
-$lang = isset($path_segments[0]) ? $path_segments[0] : 'en'; // Default to English if no directory found
-
+// The first folder of the URL is the language, but only if it is one we have:
+// this page is served for any URL, so the value can't be trusted
+$url_path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+$lang = explode('/', ltrim(is_string($url_path) ? $url_path : '', '/'))[0];
+if (!in_array($lang, ['en', 'id', 'es', 'fr'], true)) {
+    $lang = 'en';
+}
+$is_logged_in = false; // no account details on this page
 ?>
+<!DOCTYPE html>
 <HTML lang="en">
 <HEAD>
 <META charset="UTF-8">
