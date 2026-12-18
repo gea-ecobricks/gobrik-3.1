@@ -42,12 +42,18 @@ $response = ['success' => true];
 
 for ($i = 1; $i <= 3; $i++) {
     $field = "feature_photo{$i}_main";
+    $problem = photoUploadProblem($_FILES[$field] ?? null, basename(dirname($_SERVER['SCRIPT_NAME'])));
+    if ($problem !== '') {
+        // Shown in a plain alert, so undo the HTML encoding
+        echo json_encode(['success' => false, 'error' => html_entity_decode($problem, ENT_QUOTES, 'UTF-8')]);
+        exit();
+    }
     if (isset($_FILES[$field]) && $_FILES[$field]['error'] === UPLOAD_ERR_OK) {
         $new_name = "feature-{$training_id}-{$i}.webp";
         $target = $upload_dir . $new_name;
         if (resizeAndConvertToWebP($_FILES[$field]['tmp_name'], $target, 1000, 88)) {
             $thumbPath = $thumbnail_dir . $new_name;
-            createTrainingThumbnail($target, $thumbPath, 250, 250, 77);
+            createTrainingThumbnail($target, $thumbPath, 250, 77);
             $db_fields[] = $field;
             $db_values[] = $target;
             $db_types .= 's';

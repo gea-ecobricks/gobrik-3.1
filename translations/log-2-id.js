@@ -48,7 +48,7 @@ const id_Page_Translations = {
   "032-selfie-photo-step-5": "Pastikan data Anda tertulis secara permanen!",
   "033-selfie-photo-step-6": "Jangan gunakan label eksternal untuk menandai ecobrick",
   "034-selfie-photo-step-7": "Dan tersenyum!",
-//  "035-selfie-upload": '📷 Ambil Foto Selfie<input type="file" id="selfie_photo_main" name="selfie_photo_main">',
+//  "035-selfie-upload": '📷 Ambil Foto Selfie<input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main">',
 //  "035b-no-file-chosen": "Tidak ada file yang dipilih",
   "036-another-photo-optional": "Unggah selfie ecobrick Anda.",
   "037-submit-upload-button": '<input type="submit" value="⬆️ Unggah Foto" id="upload-progress-button" aria-label="Kirim foto untuk diunggah">',
@@ -82,7 +82,7 @@ const id_Page_Translations = {
     "marker-title": "Spidol Permanen",
     "maker-text": "Tulis nomor seri menggunakan spidol permanen (bukan spidol papan atau spidol berbasis air).",
 
-    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Tambahkan Foto Selfie <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Tidak ada file yang dipilih</span><p class="form-caption">Unggah selfie ecobrick Anda.</p></div>',
+    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Tambahkan Foto Selfie <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Tidak ada file yang dipilih</span><p class="form-caption">Unggah selfie ecobrick Anda.</p></div>',
     "013b-see-examples": '👁️ Lihat contoh <a href="#" onclick="showModalInfo(\'inserts\')" class="underline-link">sisipan plastik</a>, <a href="#" onclick="showModalInfo(\'enamel\')" class="underline-link">cat enamel</a>, <a href="#" onclick="showModalInfo(\'marker\')" class="underline-link">spidol permanen</a> dan <a href="#" onclick="showModalInfo(\'nailvarnish\')" class="underline-link">pernis kuku</a>',
 
 

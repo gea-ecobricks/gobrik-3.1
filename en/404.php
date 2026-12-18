@@ -14,6 +14,8 @@ $is_logged_in = false; // no account details on this page
 <HTML lang="en">
 <HEAD>
 <META charset="UTF-8">
+<!-- Served for URLs of any depth, so resolve every ../ path as if the page were in /en/ -->
+<base href="/<?php echo $lang; ?>/">
 <?php $version='2.46';?>
 <?php $page='404';?>
 
@@ -79,6 +81,16 @@ $is_logged_in = false; // no account details on this page
 
 
 </div>
+<script>
+// With <base>, a plain "#" link would leave this page, so keep those links here
+document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    event.preventDefault();
+    const target = link.hash.length > 1 && document.getElementById(link.hash.slice(1));
+    if (target) target.scrollIntoView();
+});
+</script>
 </body>
 </html>
 

@@ -28,6 +28,25 @@ $earthling_emoji = getUserEarthlingEmoji($buwana_conn, $buwana_id);
     $ecobrick_unique_id = '';
     $first_name = getFirstName($buwana_conn, $buwana_id);
 
+    // Only the ecobrick's maker or owner can continue, for both the page and the photo upload
+    $requested_id = (int)($_POST['ecobrick_unique_id'] ?? ($_GET['id'] ?? 0));
+    if ($requested_id <= 0) {
+        if (ob_get_level() > 0) ob_end_clean();
+        header('Location: log.php');
+        exit();
+    }
+    $problem = ecobrickEditProblem($gobrik_conn, $buwana_id, $requested_id, $lang);
+    if ($problem !== '') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (ob_get_level() > 0) ob_end_clean();
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => $problem]);
+            exit();
+        }
+        stopWithAlert($problem);
+    }
+
     $error_message = '';
     $full_urls = [];
     $thumbnail_paths = [];
@@ -84,7 +103,18 @@ $earthling_emoji = getUserEarthlingEmoji($buwana_conn, $buwana_id);
 
     if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['ecobrick_unique_id'])) {
         $ecobrick_unique_id = (int)$_POST['ecobrick_unique_id'];
-        $serial_no = $_POST['serial_no']; // Ensure serial_no is passed from the previous step
+        // The serial becomes part of the file name, so take it from the database, not the form
+        $serial_no = null;
+        $serial_stmt = $gobrik_conn->prepare("SELECT serial_no FROM tb_ecobricks WHERE ecobrick_unique_id = ?");
+        $serial_stmt->bind_param("i", $ecobrick_unique_id);
+        $serial_stmt->execute();
+        $serial_stmt->bind_result($serial_no);
+        $serial_stmt->fetch();
+        $serial_stmt->close();
+        $serial_no = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$serial_no);
+        if ($serial_no === '') {
+            $serial_no = (string)$ecobrick_unique_id;
+        }
         include '../scripts/photo-functions.php';
 
         $upload_dirs = [
@@ -105,6 +135,11 @@ $earthling_emoji = getUserEarthlingEmoji($buwana_conn, $buwana_id);
 
         foreach ($photo_fields as $index => $fields) {
             $file_input_name = $fields["input"];
+            $problem = photoUploadProblem($_FILES[$file_input_name] ?? null, $lang);
+            if ($problem !== '') {
+                $error_message .= $problem . '<br>';
+                continue;
+            }
             if (isset($_FILES[$file_input_name]) && $_FILES[$file_input_name]['error'] == UPLOAD_ERR_OK) {
                 $file_extension = strtolower(pathinfo($_FILES[$file_input_name]['name'], PATHINFO_EXTENSION));
                 $new_file_name_webp = "ecobrick-{$serial_no}.webp";
@@ -113,7 +148,7 @@ $earthling_emoji = getUserEarthlingEmoji($buwana_conn, $buwana_id);
                 $thumbnailPath = $upload_dirs[$fields["thumb_dir"]] . $thumbnail_file_name_webp;
 
                 if (resizeAndConvertToWebP($_FILES[$file_input_name]['tmp_name'], $targetPath, 1000, 88)) {
-                    createTrainingThumbnail($targetPath, $thumbnailPath, 250, 250, 77);
+                    createTrainingThumbnail($targetPath, $thumbnailPath, 250, 77);
                     $full_urls[] = $targetPath;
                     $thumbnail_paths[] = $thumbnailPath;
                     $main_file_sizes[] = filesize($targetPath) / 1024;
@@ -150,7 +185,7 @@ $earthling_emoji = getUserEarthlingEmoji($buwana_conn, $buwana_id);
             if (ob_get_level() > 0) ob_end_clean();
             http_response_code(400);
             header('Content-Type: application/json');
-            echo json_encode(['error' => "An error has occurred: " . $error_message . " END"]);
+            echo json_encode(['error' => $error_message]);
             exit;
         } else {
             if (ob_get_level() > 0) ob_end_clean();
@@ -259,7 +294,7 @@ echo '<!DOCTYPE html>
                    <div class="photo-upload-container">
                         <label for="ecobrick_photo_main" class="custom-file-upload" data-lang-id="025-basic-photo-labelx">
                             📷 Add Basic Photo
-                            <input type="file" id="ecobrick_photo_main" name="ecobrick_photo_main" onchange="displayFileName('ecobrick_photo_main', 'file-name-basic')" required>
+                            <input type="file" accept="image/jpeg,image/png,image/webp" id="ecobrick_photo_main" name="ecobrick_photo_main" onchange="displayFileName('ecobrick_photo_main', 'file-name-basic')" required>
                         </label>
                         <span id="file-name-basic" class="file-name" data-lang-id="035b-no-file-chosen">No file chosen</span>
                         <p class="form-caption" data-lang-id="026-basic-feature-desc">Take or select a photo of your serialized ecobrick.</p>
@@ -287,7 +322,7 @@ echo '<!DOCTYPE html>
                     <div class="photo-upload-container" data-lang-id="035-selfie-upload-box">
                         <label for="selfie_photo_main" class="custom-file-upload" >
                             📷 Add Selfie Photo
-                            <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName('selfie_photo_main', 'file-name-selfie')">
+                            <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName('selfie_photo_main', 'file-name-selfie')">
                         </label>
                         <span id="file-name-selfie" class="file-name">No file chosen</span>
                         <p class="form-caption">Upload your ecobrick selfie.</p>
@@ -413,6 +448,14 @@ document.querySelector('#photoform').addEventListener('submit', function(event) 
     var currentLang = window.currentLanguage || 'en';
     var chooseFileMessage = messages[currentLang] || messages.en;
 
+    var uploadFailedMessages = {
+        en: "Your photo didn't upload. It may be too large. Please try again, or try a smaller photo.",
+        es: "Tu foto no se subió. Puede que sea demasiado grande. Inténtalo de nuevo o prueba con una foto más pequeña.",
+        fr: "Votre photo n'a pas été envoyée. Elle est peut-être trop volumineuse. Réessayez ou choisissez une photo plus petite.",
+        id: "Foto Anda gagal diunggah. Mungkin ukurannya terlalu besar. Coba lagi, atau gunakan foto yang lebih kecil."
+    };
+    var uploadFailedMessage = uploadFailedMessages[currentLang] || uploadFailedMessages.en;
+
     var fileInput = document.getElementById('ecobrick_photo_main');
     var selfieInput = document.getElementById('selfie_photo_main');
 
@@ -448,12 +491,14 @@ document.querySelector('#photoform').addEventListener('submit', function(event) 
                     window.location.href = 'log-3.php?id=' + ecobrick_unique_id; // Redirect to success page
                 } catch (e) {
                     console.error('Error parsing server response:', e);
-                    document.getElementById('post-error-message').innerText = 'An error occurred while processing your upload.';
+                    showFormModal(uploadFailedMessage);
                     buttonText.innerText = originalButtonText; // Restore original button text
                     button.disabled = false; // Re-enable button
                 }
             } else {
-                document.getElementById('post-error-message').innerText = 'Upload failed. Please try again.';
+                var serverMessage = '';
+                try { serverMessage = JSON.parse(xhr.responseText).error; } catch (e) {}
+                showFormModal(serverMessage || uploadFailedMessage);
                 buttonText.innerText = originalButtonText; // Restore original button text
                 button.disabled = false; // Re-enable button
             }

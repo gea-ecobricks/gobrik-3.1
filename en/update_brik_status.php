@@ -30,6 +30,15 @@ ini_set('display_errors', 1);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'skip' && isset($_POST['ecobrick_unique_id'])) {
     $ecobrick_unique_id = (int)$_POST['ecobrick_unique_id'];
 
+    // Only the ecobrick's maker or owner
+    $problem = ecobrickEditProblem($gobrik_conn, $_SESSION['buwana_id'] ?? 0, $ecobrick_unique_id);
+    if ($problem !== '') {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => $problem]);
+        exit();
+    }
+
+
     // Update the status of the ecobrick to 'Awaiting validation'
     if (setEcobrickStatus('Awaiting validation', $ecobrick_unique_id)) {
         echo json_encode(['success' => true, 'message' => 'Status updated to Awaiting validation.']);

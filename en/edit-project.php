@@ -150,6 +150,8 @@ if (!empty($raw_admin_ids)) {
 }
 
 $saved = isset($_GET['saved']) && $_GET['saved'] === '1';
+$photo_error = $_SESSION['project_photo_error'] ?? ''; // already HTML-escaped by processes/edit_project.php
+unset($_SESSION['project_photo_error']);
 ?>
 
 
@@ -171,7 +173,11 @@ $saved = isset($_GET['saved']) && $_GET['saved'] === '1';
 <div id="form-submission-box" class="form-container-v2 landing-page-form" style="height:auto !important;">
     <div class="form-container">
 
-        <?php if ($saved): ?>
+        <?php if ($photo_error !== ''): ?>
+        <div class="save-success-notice" style="background:#b3261e; color:#fff;">
+            Your project details were saved, but your new photos were not.<br><?php echo $photo_error; ?>
+        </div>
+        <?php elseif ($saved): ?>
         <div class="save-success-notice">
             Changes saved successfully! &nbsp; <a href="project.php?id=<?php echo (int)$project_id; ?>">View your project &rarr;</a>
         </div>

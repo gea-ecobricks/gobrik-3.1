@@ -45,6 +45,12 @@ if (isset($_GET['id']) && is_numeric($_GET['id'])) {
     exit();
 }
 
+// Only the ecobrick's maker or owner can finish logging it
+$problem = ecobrickEditProblem($gobrik_conn, $buwana_id, $ecobrick_unique_id, $lang);
+if ($problem !== '') {
+    stopWithAlert($problem);
+}
+
 // Check ecobrick status
 $status_check_stmt = $gobrik_conn->prepare("SELECT status FROM tb_ecobricks WHERE ecobrick_unique_id = ?");
 if (!$status_check_stmt) {
@@ -100,7 +106,6 @@ if ($stmt->execute()) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'skip' && isset($_POST['ecobrick_unique_id'])) {
     header('Content-Type: application/json');
 
-    $ecobrick_unique_id = (int)$_POST['ecobrick_unique_id'];
     if (setEcobrickStatus('Awaiting validation', $ecobrick_unique_id)) {
         echo json_encode(['success' => true, 'message' => 'Status updated to Awaiting validation.']);
     } else {

@@ -111,6 +111,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['project_id'])) {
 
     for ($i = 1; $i <= 6; $i++) { // Changed from 5 to 6 to accommodate six images
         $file_input_name = "photo{$i}_main";
+        $problem = photoUploadProblem($_FILES[$file_input_name] ?? null, basename(dirname($_SERVER['SCRIPT_NAME'])));
+        if ($problem !== '') {
+            $error_message .= $problem . '<br>';
+            continue;
+        }
         if (isset($_FILES[$file_input_name]) && $_FILES[$file_input_name]['error'] == UPLOAD_ERR_OK) {
             $file_extension = strtolower(pathinfo($_FILES[$file_input_name]['name'], PATHINFO_EXTENSION));
             $new_file_name_webp = 'project-' . $project_id . '-' . $i . '.webp';
@@ -153,7 +158,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['project_id'])) {
     if (!empty($error_message)) {
         http_response_code(400);
         header('Content-Type: application/json');
-        echo json_encode(['error' => "An error has occurred: " . $error_message . " END"]);
+        echo json_encode(['error' => $error_message]);
         exit;
     } else {
         $response = array(
@@ -220,7 +225,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['project_id'])) {
 <div class="form-item">
     <div>
         <label for="photo1_main" data-lang-id="003-feature-photo">Feature image:</label><br>
-        <input type="file" id="photo1_main" name="photo1_main" required>
+        <input type="file" accept="image/jpeg,image/png,image/webp" id="photo1_main" name="photo1_main" required>
         <p class="form-caption" data-lang-id="004-feature-desc">Please choose a featured photo for this project. Required.</p>
     </div>
 </div>
@@ -228,35 +233,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['project_id'])) {
 <!-- Photo 2 Main & Thumbnail -->
 <div class="form-item">
     <label for="photo2_main" data-lang-id="005-another-photo">Choose another photo:</label><br>
-    <input type="file" id="photo2_main" name="photo2_main">
+    <input type="file" accept="image/jpeg,image/png,image/webp" id="photo2_main" name="photo2_main">
     <p class="form-caption" data-lang-id="006-another-photo-optional">Optional</p>
 </div>
 
 <!-- Photo 3 Main & Thumbnail -->
 <div class="form-item">
     <label for="photo3_main" data-lang-id="007-another-photo">Choose another photo:</label><br>
-    <input type="file" id="photo3_main" name="photo3_main">
+    <input type="file" accept="image/jpeg,image/png,image/webp" id="photo3_main" name="photo3_main">
     <p class="form-caption" data-lang-id="008-another-photo-optional">Optional</p>
 </div>
 
 <!-- Photo 4 Main & Thumbnail -->
 <div class="form-item">
     <label for="photo4_main" data-lang-id="009-another-photo">Choose another photo:</label><br>
-    <input type="file" id="photo4_main" name="photo4_main">
+    <input type="file" accept="image/jpeg,image/png,image/webp" id="photo4_main" name="photo4_main">
     <p class="form-caption" data-lang-id="010-another-photo-optional">Optional</p>
 </div>
 
 <!-- Photo 5 Main & Thumbnail -->
 <div class="form-item">
     <label for="photo5_main" data-lang-id="011-another-photo">Choose another photo:</label><br>
-    <input type="file" id="photo5_main" name="photo5_main">
+    <input type="file" accept="image/jpeg,image/png,image/webp" id="photo5_main" name="photo5_main">
     <p class="form-caption" data-lang-id="012-another-photo-optional">Optional</p>
 </div>
 
 <!-- Photo 5 Main & Thumbnail -->
 <div class="form-item">
     <label for="photo6_main" data-lang-id="011-another-photo">Choose another photo:</label><br>
-    <input type="file" id="photo6_main" name="photo6_main">
+    <input type="file" accept="image/jpeg,image/png,image/webp" id="photo6_main" name="photo6_main">
     <p class="form-caption" data-lang-id="012-another-photo-optional">Optional</p>
 </div>
 

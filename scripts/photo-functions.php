@@ -117,50 +117,106 @@ function createTrainingThumbnail($source_path, $destination_path, $target_height
 
 
 
-// Function to resize original image if any of its dimensions are larger than 1500px.
-function resizeAndConvertToWebP($sourcePath, $targetPath, $maxDim, $compressionQuality) {
-    // First check if the source is already a webp and simply copy if it is
-    $fileType = strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION));
-    if ($fileType === 'webp') {
-        // If already webp and no resizing is needed, just copy the file over.
-        if (!file_exists($targetPath)) {
-            copy($sourcePath, $targetPath);
+// Why an uploaded photo can't be used, in the page's language, or '' if it is fine (or wasn't sent).
+function photoUploadProblem($file, $lang = 'en') {
+    $messages = [
+        'type' => [
+            'en' => "We couldn't read this photo: %s. Please upload it as a JPG, PNG or WebP image.",
+            'id' => "Kami tidak dapat membaca foto ini: %s. Silakan unggah sebagai gambar JPG, PNG, atau WebP.",
+            'es' => "No pudimos leer esta foto: %s. Súbela como imagen JPG, PNG o WebP.",
+            'fr' => "Nous n'avons pas pu lire cette photo : %s. Veuillez l'envoyer au format JPG, PNG ou WebP.",
+        ],
+        'size' => [
+            'en' => "This photo is too large: %s. Please upload a smaller one.",
+            'id' => "Foto ini terlalu besar: %s. Silakan unggah foto yang lebih kecil.",
+            'es' => "Esta foto es demasiado grande: %s. Sube una más pequeña.",
+            'fr' => "Cette photo est trop volumineuse : %s. Veuillez en envoyer une plus petite.",
+        ],
+        'failed' => [
+            'en' => "This photo didn't finish uploading: %s. Please try again.",
+            'id' => "Foto ini tidak selesai diunggah: %s. Silakan coba lagi.",
+            'es' => "Esta foto no terminó de subirse: %s. Inténtalo de nuevo.",
+            'fr' => "L'envoi de cette photo n'a pas abouti : %s. Veuillez réessayer.",
+        ],
+    ];
+
+    $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($error === UPLOAD_ERR_NO_FILE) {
+        return '';
+    }
+    if ($error === UPLOAD_ERR_OK) {
+        $info = @getimagesize($file['tmp_name']);
+        if ($info && $info[0] > 0 && $info[1] > 0
+            && in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            return '';
         }
-        return true;
+        $reason = 'type';
+    } elseif ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+        $reason = 'size';
+    } else {
+        $reason = 'failed';
     }
 
-    // Correct orientation based on EXIF data for JPEGs only
-    if ($fileType === 'jpeg' || $fileType === 'jpg') {
-        correctImageOrientation($sourcePath);
+    error_log("Photo upload refused ({$reason}, code {$error}, " . (int)($file['size'] ?? 0) . ' bytes, .'
+        . preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION))) . ')');
+    $text = $messages[$reason][$lang] ?? $messages[$reason]['en'];
+    return sprintf($text, htmlspecialchars($file['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+}
+
+
+// Shrinks a JPG, PNG or WebP so neither side is longer than $maxDim and saves it as WebP.
+// Returns false if the file isn't an image we can read, or can't be saved.
+function resizeAndConvertToWebP($sourcePath, $targetPath, $maxDim, $compressionQuality) {
+    // Check the contents, not the name: PHP's temporary upload files have no extension
+    $info = @getimagesize($sourcePath);
+    if (!$info || $info[0] < 1 || $info[1] < 1) {
+        return false;
     }
 
-    list($width, $height, $type, $attr) = getimagesize($sourcePath);
-    $scale = min($maxDim / $width, $maxDim / $height);
-    $newWidth = $width > $maxDim ? ceil($scale * $width) : $width;
-    $newHeight = $height > $maxDim ? ceil($scale * $height) : $height;
-
-    $src = null;
-    switch ($type) {
+    switch ($info[2]) {
         case IMAGETYPE_JPEG:
-            $src = imagecreatefromjpeg($sourcePath);
+            $src = @imagecreatefromjpeg($sourcePath);
             break;
         case IMAGETYPE_PNG:
-            $src = imagecreatefrompng($sourcePath);
+            $src = @imagecreatefrompng($sourcePath);
+            break;
+        case IMAGETYPE_WEBP:
+            $src = @imagecreatefromwebp($sourcePath);
             break;
         default:
-            // Optionally handle other image types or skip unsupported ones
             return false;
     }
-
-    if ($src) {
-        $dst = imagecreatetruecolor($newWidth, $newHeight);
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-        imagewebp($dst, $targetPath, $compressionQuality); // Save the image as WebP
-
-        imagedestroy($src);
-        imagedestroy($dst);
+    if (!$src) {
+        return false;
     }
-    return true;
+
+    // Phones save photos sideways plus a note saying which way is up; WebP loses the note, so turn them here
+    if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        $exif = @exif_read_data($sourcePath);
+        $angle = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 0] ?? 0;
+        $turned = $angle ? imagerotate($src, $angle, 0) : false;
+        if ($turned) {
+            imagedestroy($src);
+            $src = $turned;
+        }
+    }
+
+    $width = imagesx($src);
+    $height = imagesy($src);
+    $scale = min(1, $maxDim / $width, $maxDim / $height);
+    $newWidth = max(1, (int)round($width * $scale));
+    $newHeight = max(1, (int)round($height * $scale));
+
+    $dst = imagecreatetruecolor($newWidth, $newHeight);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+    $saved = imagewebp($dst, $targetPath, $compressionQuality);
+
+    imagedestroy($src);
+    imagedestroy($dst);
+    if (!$saved) {
+        error_log('Could not save photo to ' . $targetPath);
+    }
+    return $saved;
 }
 
 

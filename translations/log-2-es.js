@@ -47,7 +47,7 @@ const es_Page_Translations = {
     "032-selfie-photo-step-5": "¡Asegúrate de que tus datos estén inscritos de forma permanente!",
     "033-selfie-photo-step-6": "No utilices una etiqueta externa para marcar el ecobrick",
     "034-selfie-photo-step-7": "¡Y sonríe!",
-    "035-selfie-upload": '📷 Tomar Foto Selfie<input type="file" id="selfie_photo_main" name="selfie_photo_main">',
+    "035-selfie-upload": '📷 Tomar Foto Selfie<input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main">',
     "035b-no-file-chosen": "Ningún archivo elegido",
     "036-another-photo-optional": "Sube tu selfie del ecobrick.",
 
@@ -67,7 +67,7 @@ const es_Page_Translations = {
     "nextRegisterSerial": 'Siguiente: Registrar Serie',
     "goBack": 'Volver',
 
-    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Añadir foto de selfie <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Ningún archivo seleccionado</span><p class="form-caption">Sube tu selfie de ecoladrillo.</p></div>',
+    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Añadir foto de selfie <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Ningún archivo seleccionado</span><p class="form-caption">Sube tu selfie de ecoladrillo.</p></div>',
 
  "037-submit-upload-button": '<input type="submit" value="⬆️ Subir Foto" id="upload-progress-button" aria-label="Enviar foto para cargar">',
 
@@ -97,7 +97,7 @@ const es_Page_Translations = {
     "marker-title": "Marcador Permanente",
     "maker-text": "Escriba el número de serie usando un marcador permanente (no un marcador de pizarra o a base de agua).",
 
-    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Añadir Foto Selfie <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">No se ha seleccionado ningún archivo</span><p class="form-caption">Sube tu selfie del ecoladrillo.</p></div>',
+    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Añadir Foto Selfie <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">No se ha seleccionado ningún archivo</span><p class="form-caption">Sube tu selfie del ecoladrillo.</p></div>',
     "013b-see-examples": '👁️ Ver un ejemplo de <a href="#" onclick="showModalInfo(\'inserts\')" class="underline-link">inserciones de plástico</a>, <a href="#" onclick="showModalInfo(\'enamel\')" class="underline-link">pintura de esmalte</a>, <a href="#" onclick="showModalInfo(\'marker\')" class="underline-link">marcador permanente</a> y <a href="#" onclick="showModalInfo(\'nailvarnish\')" class="underline-link">esmalte de uñas</a>',
 
 

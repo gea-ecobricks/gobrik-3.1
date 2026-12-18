@@ -40,7 +40,7 @@ const fr_Page_Translations = {
     "032-selfie-photo-step-5": "Assurez-vous que vos données sont inscrites de manière permanente !",
     "033-selfie-photo-step-6": "N'utilisez pas d'étiquette externe pour marquer l'ecobrick",
     "034-selfie-photo-step-7": "Et souriez !",
-    "035-selfie-upload": '📷 Prendre une photo selfie<input type="file" id="selfie_photo_main" name="selfie_photo_main">',
+    "035-selfie-upload": '📷 Prendre une photo selfie<input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main">',
     "035b-no-file-chosen": "Aucun fichier choisi",
     "036-another-photo-optional": "Téléchargez votre selfie de l'ecobrick.",
  "037-submit-upload-button": '<input type="submit" value="⬆️ Télécharger la Photo" id="upload-progress-button" aria-label="Soumettre la photo pour téléchargement">',
@@ -71,7 +71,7 @@ const fr_Page_Translations = {
     "marker-title": "Marqueur Permanent",
     "maker-text": "Écrivez le numéro de série en utilisant un marqueur permanent (pas un marqueur de tableau ou à base d'eau).",
 
-    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Ajouter une Photo Selfie <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Aucun fichier sélectionné</span><p class="form-caption">Téléchargez votre selfie écobrique.</p></div>',
+    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Ajouter une Photo Selfie <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">Aucun fichier sélectionné</span><p class="form-caption">Téléchargez votre selfie écobrique.</p></div>',
 "013b-see-examples": '👁️ Voir un exemple d’<a href="#" onclick="showModalInfo(\'inserts\')" class="underline-link">inserts en plastique</a>, <a href="#" onclick="showModalInfo(\'enamel\')" class="underline-link">peinture émail</a>, <a href="#" onclick="showModalInfo(\'marker\')" class="underline-link">marqueur permanent</a> et de <a href="#" onclick="showModalInfo(\'nailvarnish\')" class="underline-link">vernis à ongles</a>',
 
 

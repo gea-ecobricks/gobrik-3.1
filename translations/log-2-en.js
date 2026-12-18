@@ -48,7 +48,7 @@ const en_Page_Translations = {
     "032-selfie-photo-step-5": "Be sure your data is permanently enscribed!",
     "033-selfie-photo-step-6": "Do not use an external label to mark the ecobrick",
     "034-selfie-photo-step-7": "And smile!",
-    "035-selfie-upload": '📷 Take Selfie Photo<input type="file" id="selfie_photo_main" name="selfie_photo_main">',
+    "035-selfie-upload": '📷 Take Selfie Photo<input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main">',
     "035b-no-file-chosen": "No file chosen",
     "036-another-photo-optional": "Upload your ecobrick selfie.",
 //    "037-submit-upload-button": '<input type="submit" value="⬆️ Upload Photos" id="upload-progress-button" aria-label="Submit photos for upload">',
@@ -69,7 +69,7 @@ const en_Page_Translations = {
     "nextRegisterSerial": 'Next: Register Serial',
     "goBack": 'Go Back',
 
-    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Add Selfie Photo <input type="file" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">No file chosen</span><p class="form-caption">Upload your ecobrick selfie.</p></div>',
+    "035-selfie-upload-box": '<div class="photo-upload-container" data-lang-id="035-selfie-upload-box"><label for="selfie_photo_main" class="custom-file-upload">📷 Add Selfie Photo <input type="file" accept="image/jpeg,image/png,image/webp" id="selfie_photo_main" name="selfie_photo_main" onchange="displayFileName(\'selfie_photo_main\', \'file-name-selfie\')"></label><span id="file-name-selfie" class="file-name">No file chosen</span><p class="form-caption">Upload your ecobrick selfie.</p></div>',
 "013b-see-examples": '👁️ See an example of <a href="#" onclick="showModalInfo(\'inserts\')" class="underline-link">plastic inserts</a>, <a href="#" onclick="showModalInfo(\'enamel\')" class="underline-link">enamel paint</a>, <a href="#" onclick="showModalInfo(\'marker\')" class="underline-link">permanent marker</a> and <a href="#" onclick="showModalInfo(\'nailvarnish\')" class="underline-link">nail varnish</a>',
 
 

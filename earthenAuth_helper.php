@@ -91,6 +91,118 @@ function canSaveTraining($gobrik_conn, $buwana_id, $training_id) {
         : canCreateTraining($gobrik_conn, $buwana_id);
 }
 
+/**
+ * Whether the user is the maker or owner of an ecobrick. Only they may log, edit or add photos to it.
+ * The maker is ecobricker_id (or maker_id on older records). The owner column counts only when it
+ * holds an ecobricker ID: names are typed in by hand, so they prove nothing.
+ * maker_id 2 is the stand-in for makers who deleted their accounts.
+ */
+function isEcobrickMakerOrOwner($gobrik_conn, $buwana_id, $ecobrick_unique_id) {
+    if (!$buwana_id || !$ecobrick_unique_id) {
+        return false;
+    }
+    $stmt = $gobrik_conn->prepare(
+        "SELECT e.ecobricker_id, b.ecobricker_id, b.maker_id, b.owner
+         FROM tb_ecobricks b
+         JOIN tb_ecobrickers e ON e.buwana_id = ?
+         WHERE b.ecobrick_unique_id = ?"
+    );
+    if (!$stmt) {
+        return false;
+    }
+    $buwana_id = (int)$buwana_id;
+    $ecobrick_unique_id = (int)$ecobrick_unique_id;
+    $stmt->bind_param('ii', $buwana_id, $ecobrick_unique_id);
+    $stmt->execute();
+    $stmt->bind_result($user_id, $logger_id, $maker_id, $owner);
+    $allowed = false;
+    while ($stmt->fetch()) {
+        $user_id = (int)$user_id;
+        $owner = trim((string)$owner);
+        if ($user_id > 0 && (
+            (int)$logger_id === $user_id
+            || ((int)$maker_id === $user_id && $user_id !== 2)
+            || (ctype_digit($owner) && (int)$owner === $user_id)
+        )) {
+            $allowed = true;
+        }
+    }
+    $stmt->close();
+    return $allowed;
+}
+
+/** GoBrik admins and ecobrick reviewers: the people who can open admin-review.php and validate-1.php. */
+function canReviewEcobricks($gobrik_conn, $buwana_id) {
+    if (!$buwana_id) {
+        return false;
+    }
+    $stmt = $gobrik_conn->prepare(
+        "SELECT 1 FROM tb_ecobrickers
+         WHERE buwana_id = ?
+           AND (LOWER(COALESCE(user_roles, '')) LIKE '%admin%'
+                OR LOWER(COALESCE(user_capabilities, '')) LIKE '%review ecobricks%')
+         LIMIT 1"
+    );
+    if (!$stmt) {
+        return false;
+    }
+    $buwana_id = (int)$buwana_id;
+    $stmt->bind_param('i', $buwana_id);
+    $stmt->execute();
+    $stmt->store_result();
+    $allowed = $stmt->num_rows > 0;
+    $stmt->close();
+    return $allowed;
+}
+
+/** Why the user can't log or edit this ecobrick, in the page's language, or '' if they can. */
+function ecobrickEditProblem($gobrik_conn, $buwana_id, $ecobrick_unique_id, $lang = 'en') {
+    $messages = [
+        'denied' => [
+            'en' => "We couldn't find this ecobrick in your account. Only its maker or owner can log or edit it.",
+            'id' => "Kami tidak dapat menemukan ecobrick ini di akun Anda. Hanya pembuat atau pemiliknya yang dapat mencatat atau mengeditnya.",
+            'es' => "No encontramos este ecoladrillo en tu cuenta. Solo quien lo hizo o su propietario puede registrarlo o editarlo.",
+            'fr' => "Cet écobrique est introuvable dans votre compte. Seul son créateur ou son propriétaire peut l'enregistrer ou le modifier.",
+        ],
+        'authenticated' => [
+            'en' => "This ecobrick has been authenticated and can no longer be edited.",
+            'id' => "Ecobrick ini telah diautentikasi dan tidak dapat diedit lagi.",
+            'es' => "Este ecoladrillo ya fue autenticado y no se puede editar.",
+            'fr' => "Cet écobrique a été authentifié et ne peut plus être modifié.",
+        ],
+    ];
+
+    $problem = '';
+    if (!isEcobrickMakerOrOwner($gobrik_conn, $buwana_id, $ecobrick_unique_id)) {
+        $problem = 'denied';
+    } else {
+        $status = null;
+        $stmt = $gobrik_conn->prepare("SELECT status FROM tb_ecobricks WHERE ecobrick_unique_id = ?");
+        $ecobrick_unique_id = (int)$ecobrick_unique_id;
+        $stmt->bind_param('i', $ecobrick_unique_id);
+        $stmt->execute();
+        $stmt->bind_result($status);
+        $stmt->fetch();
+        $stmt->close();
+        if (strtolower(trim((string)$status)) === 'authenticated') {
+            $problem = 'authenticated';
+        }
+    }
+    return $problem === '' ? '' : ($messages[$problem][$lang] ?? $messages[$problem]['en']);
+}
+
+/** Show a message, go to the dashboard, and stop. For pages, not for JSON endpoints. */
+function stopWithAlert($message) {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    http_response_code(403);
+    echo '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>alert('
+        . (json_encode($message, JSON_HEX_TAG) ?: '""')
+        . ");window.location.href = 'dashboard.php';</script></body></html>";
+    exit();
+}
+
 // Define $is_logged_in globally for all scripts including this file
 startSecureSession();
 $is_logged_in = isLoggedIn();

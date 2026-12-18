@@ -14,6 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ecobrick_unique_id'])
     $vision = isset($_POST['vision_message']) ? trim($_POST['vision_message']) : null; // Allow vision to be blank
     $ecobrick_unique_id = (int)$_POST['ecobrick_unique_id'];
 
+    // Only the ecobrick's maker or owner
+    $problem = ecobrickEditProblem($gobrik_conn, $_SESSION['buwana_id'] ?? 0, $ecobrick_unique_id);
+    if ($problem !== '') {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => $problem]);
+        exit();
+    }
+
+
     // Validate the ecobrick_unique_id
     if ($ecobrick_unique_id > 0) {
 

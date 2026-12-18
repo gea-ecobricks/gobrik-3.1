@@ -571,7 +571,7 @@ if (!empty($community_id)) {
         <?php endif; ?>
         <label for="feature_photo1_main">Set Feature Photo</label><br>
         <input type="url" id="feature_photo1_main" name="feature_photo1_main" class="form-field-style" value="<?php echo htmlspecialchars($feature_photo1_main ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-        <input type="file" id="feature_photo1_file" name="feature_photo1_main" class="feature-photo-file" accept="image/*">
+        <input type="file" id="feature_photo1_file" name="feature_photo1_main" class="feature-photo-file" accept="image/jpeg,image/png,image/webp">
         <p class="form-caption">This is the image that will be used to list your training on GoBrik.</p>
     </div>
 
@@ -587,7 +587,7 @@ if (!empty($community_id)) {
         <?php endif; ?>
         <label for="feature_photo2_main">Set a Second Training Feature Photo</label><br>
         <input type="url" id="feature_photo2_main" name="feature_photo2_main" class="form-field-style" value="<?php echo htmlspecialchars($feature_photo2_main ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-        <input type="file" id="feature_photo2_file" name="feature_photo2_main" class="feature-photo-file" accept="image/*">
+        <input type="file" id="feature_photo2_file" name="feature_photo2_main" class="feature-photo-file" accept="image/jpeg,image/png,image/webp">
         <p class="form-caption">This image will be visible on the training registration page.</p>
     </div>
 
@@ -603,7 +603,7 @@ if (!empty($community_id)) {
         <?php endif; ?>
         <label for="feature_photo3_main">Set a Third Training Feature Photo</label><br>
         <input type="url" id="feature_photo3_main" name="feature_photo3_main" class="form-field-style" value="<?php echo htmlspecialchars($feature_photo3_main ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-        <input type="file" id="feature_photo3_file" name="feature_photo3_main" class="feature-photo-file" accept="image/*">
+        <input type="file" id="feature_photo3_file" name="feature_photo3_main" class="feature-photo-file" accept="image/jpeg,image/png,image/webp">
         <p class="form-caption">This image will also be visible on the training registration page.</p>
     </div>
 

@@ -25,6 +25,15 @@ try {
         $ecobrick_unique_id = (int)$_POST['retry_id'];
     }
 
+    // Editing: only the maker or owner, and not once it is authenticated
+    $is_edit = $ecobrick_unique_id > 0;
+    if ($is_edit) {
+        $problem = ecobrickEditProblem($gobrik_conn, $buwana_id, $ecobrick_unique_id, basename(dirname($_SERVER['SCRIPT_NAME'])));
+        if ($problem !== '') {
+            stopWithAlert($problem);
+        }
+    }
+
     $ids = setSerialNumber($gobrik_conn, $ecobrick_unique_id);
     $ecobrick_unique_id = $ids['ecobrick_unique_id'];
     $serial_no = $ids['serial_no'];
@@ -78,22 +87,14 @@ try {
 
 
 
-    // STEP 6: Check for existing ecobrick
-    $existing_count = 0;
-    $stmt_check = $gobrik_conn->prepare("SELECT COUNT(*) FROM tb_ecobricks WHERE ecobrick_unique_id = ?");
-    $stmt_check->bind_param('i', $ecobrick_unique_id);
-    $stmt_check->execute();
-    $stmt_check->bind_result($existing_count);
-    $stmt_check->fetch();
-    $stmt_check->close();
-
     // STEP 7: Update or insert
-    if ($existing_count > 0) {
-        // UPDATE
+    // A new ecobrick is always inserted, so two people logging at once can't overwrite each other
+    if ($is_edit) {
+        // UPDATE (an owner recorded by ecobricker ID stays the owner; only a typed name is replaced)
         $sql = "UPDATE tb_ecobricks
                 SET ecobricker_maker=?, volume_ml=?, weight_g=?, sequestration_type=?,
                     plastic_from=?, location_full=?, bottom_colour=?, location_lat=?, location_long=?,
-                    brand_name=?, owner=?, status=?, universal_volume_ml=?, density=?, date_logged_ts=?,
+                    brand_name=?, owner=IF(owner REGEXP '^[0-9]+$', owner, ?), status=?, universal_volume_ml=?, density=?, date_logged_ts=?,
                     CO2_kg=?, last_ownership_change=?, actual_maker_name=?, brik_notes=?, date_published_ts=?,
                     location_watershed=?, community_id=?, country_id=?, community_name=?
                 WHERE ecobrick_unique_id=?";

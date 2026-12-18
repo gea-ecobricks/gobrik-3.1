@@ -57,11 +57,15 @@ if ($is_logged_in) {
     // Check if retry parameter is passed in the URL
     if (isset($_GET['retry']) && is_numeric($_GET['retry'])) {
         $ecobrick_unique_id = (int)$_GET['retry'];
+        $problem = ecobrickEditProblem($gobrik_conn, $buwana_id, $ecobrick_unique_id, $lang);
+        if ($problem !== '') {
+            stopWithAlert($problem);
+        }
         retryEcobrick($gobrik_conn, $ecobrick_unique_id);
     }
 
 } else {
-    header('Location: login.php?redirect=' . urlencode($page)).php;
+    header('Location: login.php?redirect=' . urlencode($page));
     exit();
 }
 

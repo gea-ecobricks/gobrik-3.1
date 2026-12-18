@@ -1,5 +1,6 @@
 <?php
 
+require_once '../earthenAuth_helper.php'; // starts the session
 require_once '../gobrikconn_env.php'; // Include the database connection
 
 // Function to rotate an image by the specified degrees and save it back
@@ -70,7 +71,25 @@ function rotateEcobrickPhoto($sourcePath, $rotationDegrees, $targetPath = null) 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $photoUrl = $_POST['photo_url'] ?? '';
     $thumbUrl = $_POST['thumb_url'] ?? '';
-    $rotationDegrees = $_POST['rotation'] ?? 0;
+    $rotationDegrees = (int)($_POST['rotation'] ?? 0);
+
+    // Only rotate a photo that belongs to an ecobrick, and only for its maker or owner, or a reviewer
+    $ecobrick_unique_id = 0;
+    $stmt = $gobrik_conn->prepare("SELECT ecobrick_unique_id, ecobrick_full_photo_url, ecobrick_thumb_photo_url, selfie_thumb_url
+                                   FROM tb_ecobricks WHERE ecobrick_full_photo_url = ? OR selfie_photo_url = ? LIMIT 1");
+    $stmt->bind_param('ss', $photoUrl, $photoUrl);
+    $stmt->execute();
+    $stmt->bind_result($ecobrick_unique_id, $full_url, $full_thumb, $selfie_thumb);
+    $found = $photoUrl !== '' && $stmt->fetch();
+    $stmt->close();
+    if (!$found || !isLoggedIn()
+        || (!isEcobrickMakerOrOwner($gobrik_conn, $_SESSION['buwana_id'], $ecobrick_unique_id)
+            && !canReviewEcobricks($gobrik_conn, $_SESSION['buwana_id']))) {
+        http_response_code(403);
+        exit('Only the maker or owner of this ecobrick can rotate its photo.');
+    }
+    // Use the thumbnail on record rather than the path sent by the browser
+    $thumbUrl = $thumbUrl === '' ? '' : (string)($photoUrl === $full_url ? $full_thumb : $selfie_thumb);
 
     if (!empty($photoUrl) && $rotationDegrees) {
         $mainPhotoSuccess = rotateEcobrickPhoto($photoUrl, $rotationDegrees);

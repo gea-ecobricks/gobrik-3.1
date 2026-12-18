@@ -1,8 +1,5 @@
 <?php
-// Start the session and enable error reporting for debugging
-session_start();
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+require_once '../earthenAuth_helper.php'; // starts the session
 
 // Include the database connection
 require_once '../gobrikconn_env.php'; // Ensure this file sets up $gobrik_conn correctly
@@ -14,18 +11,41 @@ header('Content-Type: application/json');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Retrieve the serial_no from the POST data
     $serial_no = $_POST['serial_no'] ?? null;
+    $ecobrick_unique_id = (int)($_POST['ecobrick_unique_id'] ?? 0); // log-3.php sends this instead
 
-    // Check if the serial_no is valid
-    if ($serial_no) {
+    if (!isLoggedIn()) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Please log in.']);
+        exit();
+    }
+
+    // Find the exact ecobrick, so the one we check is the one we delete
+    if ($ecobrick_unique_id <= 0 && $serial_no) {
+        $stmt = $gobrik_conn->prepare("SELECT ecobrick_unique_id FROM tb_ecobricks WHERE serial_no = ? LIMIT 1");
+        $stmt->bind_param('s', $serial_no);
+        $stmt->execute();
+        $stmt->bind_result($ecobrick_unique_id);
+        $stmt->fetch();
+        $stmt->close();
+        $ecobrick_unique_id = (int)$ecobrick_unique_id;
+    }
+
+    // Its maker or owner, or an admin or reviewer working from admin-review.php
+    if ($ecobrick_unique_id > 0
+        && !isEcobrickMakerOrOwner($gobrik_conn, $_SESSION['buwana_id'], $ecobrick_unique_id)
+        && !canReviewEcobricks($gobrik_conn, $_SESSION['buwana_id'])) {
+        echo json_encode(['success' => false, 'error' => 'Only the maker or owner of this ecobrick can delete it.']);
+        exit();
+    }
+
+    if ($ecobrick_unique_id > 0) {
         try {
-            // Prepare the DELETE SQL query based on the serial_no
-            $sql = "DELETE FROM tb_ecobricks WHERE serial_no = ?";
+            $sql = "DELETE FROM tb_ecobricks WHERE ecobrick_unique_id = ?";
             $stmt = $gobrik_conn->prepare($sql);
 
             // Check if the query was successfully prepared
             if ($stmt) {
-                // Bind the serial_no to the SQL query
-                $stmt->bind_param('s', $serial_no);
+                $stmt->bind_param('i', $ecobrick_unique_id);
 
                 // Execute the query
                 if ($stmt->execute()) {
@@ -47,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['success' => false, 'error' => 'Exception occurred: ' . $e->getMessage()]);
         }
     } else {
-        // If serial_no is invalid or missing, send error response
+        // If the ecobrick is missing or doesn't exist, send error response
         echo json_encode(['success' => false, 'error' => 'Invalid ecobrick serial number provided']);
     }
 } else {

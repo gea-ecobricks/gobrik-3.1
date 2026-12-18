@@ -201,6 +201,11 @@ function nextPhotoVersion(string $existing_db_path): int {
 
 for ($i = 1; $i <= 6; $i++) {
     $input_name = "photo{$i}_main";
+    $problem = photoUploadProblem($_FILES[$input_name] ?? null);
+    if ($problem !== '') {
+        $photo_error .= $problem . '<br>';
+        continue;
+    }
     if (!isset($_FILES[$input_name]) || $_FILES[$input_name]['error'] !== UPLOAD_ERR_OK) {
         continue; // no file uploaded for this slot — keep existing
     }
@@ -221,7 +226,7 @@ for ($i = 1; $i <= 6; $i++) {
         array_push($photo_values, $main_db_val, $tmb_db_val);
         $photo_types .= 'ss';
     } else {
-        $photo_error .= "Error processing photo {$i}. ";
+        $photo_error .= "Photo {$i} could not be saved. Please try again.<br>";
         error_log('edit_project: photo processing failed for slot ' . $i);
     }
 }
@@ -248,6 +253,9 @@ if (!empty($photo_fields) && empty($photo_error)) {
 }
 
 $gobrik_conn->close();
+if ($photo_error !== '') {
+    $_SESSION['project_photo_error'] = $photo_error; // shown once on the edit page
+}
 header('Location: /en/edit-project.php?id=' . $project_id . '&saved=1');
 exit();
 ?>

@@ -137,12 +137,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['training_id'])) {
 
     for ($i = 0; $i <= 6; $i++) {
         $file_input_name = "training_photo{$i}_main";
+        $problem = photoUploadProblem($_FILES[$file_input_name] ?? null, $lang);
+        if ($problem !== '') {
+            die(json_encode(['error' => $problem]));
+        }
         if (isset($_FILES[$file_input_name]) && $_FILES[$file_input_name]['error'] == UPLOAD_ERR_OK) {
             $new_file_name_webp = "training-{$training_id}-{$i}.webp";
             $targetPath = $upload_dir . $new_file_name_webp;
 
             if (resizeAndConvertToWebP($_FILES[$file_input_name]['tmp_name'], $targetPath, 1000, 88)) {
-                createTrainingThumbnail($targetPath, $thumbnail_dir . $new_file_name_webp, 250, 250, 77);
+                createTrainingThumbnail($targetPath, $thumbnail_dir . $new_file_name_webp, 250, 77);
                 $db_fields[] = "training_photo{$i}_main";
                 $db_fields[] = "training_photo{$i}_tmb";
                 $db_values[] = $targetPath;
@@ -340,7 +344,7 @@ $og_image = !empty($feature_photo1_main) ? $feature_photo1_main : "https://gobri
             <!-- ✅ File Upload Field -->
             <input type="file" id="training_photo<?php echo $i; ?>_main"
                    name="training_photo<?php echo $i; ?>_main"
-                   class="photo-input"
+                   class="photo-input" accept="image/jpeg,image/png,image/webp"
                    data-photo-number="<?php echo $photo_number; ?>"
                    <?php if (!empty($existingPhotoUrl)): ?> data-has-image="true"<?php endif; ?>>
 
