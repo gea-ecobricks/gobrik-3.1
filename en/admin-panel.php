@@ -16,6 +16,11 @@ if (!isLoggedIn()) {
     exit();
 }
 
+// Required by api/delete_accounts.php
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 // User is logged in, proceed to check admin status
 $buwana_id = $_SESSION['buwana_id'];
 require_once '../gobrikconn_env.php';
@@ -469,11 +474,12 @@ function openEcobrickerModal(ecobricker_id) {
 
 function confirmDeleteUser(ecobricker_id) {
     if (confirm(`Are you sure you want to delete the user with ecobricker ID: ${ecobricker_id}? This action cannot be undone.`)) {
-        fetch(`../api/delete_accounts.php?id=${ecobricker_id}`, {
-            method: 'GET', // Change to DELETE if supported by your API
-            headers: {
-                'Content-Type': 'application/json'
-            }
+        fetch('../api/delete_accounts.php', {
+            method: 'POST',
+            body: new URLSearchParams({
+                id: ecobricker_id,
+                csrf_token: <?php echo json_encode($_SESSION['csrf_token']); ?>
+            })
         })
         .then(response => response.json())
         .then(data => {

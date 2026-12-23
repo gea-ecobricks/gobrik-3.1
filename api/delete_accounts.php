@@ -12,8 +12,23 @@ ini_set('display_errors', 1);
 
 $response = [];
 
+// Admins only (called from en/admin-panel.php), and only by POST with the
+// session's CSRF token: this permanently deletes someone's account.
+$admin_roles = isLoggedIn() ? (string) getUser_Role($_SESSION['buwana_id']) : '';
+$csrf_token = $_POST['csrf_token'] ?? '';
+if (stripos($admin_roles, 'admin') === false
+    || $_SERVER['REQUEST_METHOD'] !== 'POST'
+    || empty($_SESSION['csrf_token'])
+    || !is_string($csrf_token)
+    || !hash_equals($_SESSION['csrf_token'], $csrf_token)) {
+    ob_end_clean();
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Not allowed. Please reload the admin panel and try again.']);
+    exit();
+}
+
 try {
-    $target_ecobricker_id = $_GET['id'] ?? '';
+    $target_ecobricker_id = $_POST['id'] ?? '';
     if (empty($target_ecobricker_id) || !is_numeric($target_ecobricker_id)) {
         throw new Exception('Invalid ecobricker ID. Please provide a valid ID.');
     }
@@ -77,16 +92,18 @@ try {
     $buwana_conn->commit();
     $gobrik_conn->commit();
 
-    // Clear user session
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000,
-            $params["path"], $params["domain"],
-            $params["secure"], $params["httponly"]
-        );
+    // Log out only if the admin deleted their own account
+    if ((int) $buwana_id === (int) $_SESSION['buwana_id']) {
+        $_SESSION = [];
+        if (ini_get("session.use_cookies")) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $params["path"], $params["domain"],
+                $params["secure"], $params["httponly"]
+            );
+        }
+        session_destroy();
     }
-    session_destroy();
 
     // Respond with redirect instruction
     $response = [
